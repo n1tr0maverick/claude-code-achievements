@@ -13,7 +13,7 @@ const WINS = ['first-green', 'commits-50', 'green-750', 'commits-2500'].map(id =
   how: BY_ID[id].how,
   tier: BY_ID[id].tier,
   color: BY_ID[id].tier === 'prism' ? '#a9b4ff' : TIERS[BY_ID[id].tier].color,
-  badge: medal(id, { isEarned: true, size: 18 }),
+  badge: medal(id, { isEarned: true, size: 20 }),
 }))
 
 const wall = CATALOG.map(one => {
@@ -43,93 +43,68 @@ export function home({ site, repo, face }) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <style>
-  :root { color-scheme: dark; --ground: #141312; --raised: #1f1e1b; --line: #ffffff1c; --ink: #f2f0ea; --soft: #c2bfb6; --quiet: #97948b }
+  :root { color-scheme: dark; --ground: #141312; --raised: #1d1c19; --ink: #f2f0ea; --quiet: #97948b }
   * { box-sizing: border-box }
-  body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.55 ${face} }
-  main { max-width: 1000px; margin: 0 auto; padding: clamp(48px, 9vw, 112px) 24px 64px }
-  h1 { font-size: clamp(44px, 9vw, 92px); line-height: 1; letter-spacing: -.035em; font-weight: 600; margin: 0; text-wrap: balance }
-  h2 { font-size: 26px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; margin: 0 0 12px; text-wrap: balance }
-  p { margin: 0; color: var(--soft); max-width: 60ch }
-  .lead { font-size: 20px; margin: 22px 0 32px; max-width: 46ch }
-  section { margin-top: clamp(72px, 11vw, 120px) }
-  a { color: var(--ink); text-underline-offset: 3px }
-  code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px }
-  button { font: inherit; color: inherit; cursor: pointer }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 ${face} }
+  main { max-width: 920px; margin: 0 auto; padding: clamp(64px, 14vh, 150px) 24px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(56px, 9vh, 96px) }
+  h1 { font-size: clamp(44px, 9.4vw, 92px); line-height: 1; letter-spacing: -.035em; font-weight: 600; margin: 0 0 20px; text-wrap: balance }
+  p { margin: 0; color: var(--quiet) }
+  header p { font-size: 20px }
+  a { color: inherit; text-underline-offset: 3px }
+  a:hover, summary:hover { color: var(--ink) }
+  code { font: 14px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px }
 
-  .command { display: flex; align-items: center; gap: 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 18px; max-width: 860px }
-  .command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 8px 0 }
-  .command button, .try { border: 0; border-radius: 8px; padding: 9px 16px; background: var(--ink); color: var(--ground); font-size: 15px; font-weight: 600; white-space: nowrap }
-  .under { margin-top: 14px; font-size: 15px; color: var(--quiet) }
+  .command { display: flex; align-items: center; gap: 20px; margin-top: 40px }
+  .command code { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none }
+  .command button { flex: none; padding: 8px 16px; border-radius: 8px; background: var(--ink); color: var(--ground); font-size: 15px; font-weight: 600 }
 
-  .prompt { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; margin: 24px 0 18px }
-  .prompt div { padding: 18px 20px; color: var(--quiet) }
-  .prompt footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding: 10px 16px; min-height: 45px }
-  #label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet) }
+  .prompt { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--raised); border-radius: 14px; padding: 18px 20px; font-size: 15px }
+  #label { display: inline-flex; align-items: center; gap: 8px; color: var(--quiet); white-space: nowrap }
   #label svg { display: block }
-  .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
-  .row span { font-size: 15px; color: var(--quiet) }
 
-  .told { min-height: 54px; margin: 20px 0 16px }
-  .told b { display: block; font-weight: 600 }
-  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 12px }
-  .wall button { border: 0; padding: 0; background: none; border-radius: 11px; line-height: 0; justify-self: start }
-  .wall svg { width: 44px; height: 44px }
+  figure { margin: 0 }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px }
+  figcaption { margin-top: 12px; font-size: 15px; color: var(--quiet) }
 
-  dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 28px 0 }
-  dt { font-weight: 600 }
-  dd { margin: 4px 0 0; color: var(--soft); font-size: 16px }
-  ol { margin: 12px 0 0; padding-left: 20px; color: var(--soft) }
-  .end { margin-top: 96px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--quiet); max-width: none }
-  @media (max-width: 720px) {
-    dl { grid-template-columns: 1fr; gap: 20px }
-    .command { flex-direction: column; align-items: stretch; padding: 10px 14px 14px }
+  .wall { display: grid; grid-template-columns: repeat(15, 1fr); gap: clamp(8px, 1.6vw, 16px) }
+  .wall button, .wall svg { display: block; width: 100%; height: auto }
+  .wall button { border-radius: 24%; aspect-ratio: 1 }
+  #told { margin-top: 28px; min-height: 26px }
+  #told b { color: var(--ink); font-weight: 600; margin-right: 10px }
+
+  .end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 15px; color: var(--quiet) }
+  .end nav { display: flex; gap: 24px }
+  summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none }
+  summary::-webkit-details-marker { display: none }
+  details { margin-top: 16px; font-size: 15px; color: var(--quiet) }
+  details p { margin-top: 8px }
+  @media (max-width: 760px) {
+    .wall { grid-template-columns: repeat(9, 1fr) }
+    .command { flex-direction: column; align-items: flex-start; gap: 16px }
+    .command code { width: 100% }
   }
+  @media (max-width: 460px) { .wall { grid-template-columns: repeat(6, 1fr); gap: 12px } }
 </style>
 <main>
   <header>
     <h1>${title}</h1>
-    <p class="lead">Achievements for Claude Code. The first time it runs, it credits everything you’ve already done, so nobody starts from zero.</p>
+    <p>Achievements for Claude Code. Your past work counts.</p>
     <div class="command"><code tabindex="0">${INSTALL}</code><button type="button" id="copy">Copy</button></div>
-    <p class="under">Paste it into a Claude Code terminal session. <a href="#install">Using the desktop app?</a></p>
+    <details><summary>Desktop app</summary><p>+ → Plugins → Add marketplace → <code>n1tr0maverick/claude-code-achievements</code></p></details>
   </header>
 
-  <section>
-    <h2>It sits by your prompt and stays quiet</h2>
-    <p>One small label shows your level. When you pass a milestone, it says what you won, plays a chime, and goes back to normal at your next prompt.</p>
-    <div class="prompt"><div>Fix the flaky login test</div><footer><span id="label" role="status"></span></footer></div>
-    <div class="row"><button type="button" class="try" id="try">Pass a milestone</button><span>Plays a sound</span></div>
-  </section>
+  <div class="prompt"><button type="button" id="try">Pass a milestone</button><span id="label" role="status"></span></div>
 
-  <section>
-    <h2>${CATALOG.length} badges, ${CATALOG.filter(one => one.isSecret).length} of them secret</h2>
-    <p>For shipping, testing, trying new things and showing up. None for burning tokens, and weekends never break a streak.</p>
-    <div class="told" id="told" aria-live="polite"><b>${BY_ID['commits-250'].name}</b><p>${BY_ID['commits-250'].how}</p></div>
+  <figure><img src="terminal.png" width="1600" height="1010" alt="Claude Code in a terminal, with the trophy case open beside the chat and a win shown under the prompt"><figcaption>In the terminal</figcaption></figure>
+
+  <section aria-label="Badges">
     <div class="wall" id="wall">${wall}</div>
+    <p id="told" aria-live="polite"><b>${BY_ID['commits-250'].name}</b><span>${BY_ID['commits-250'].how}</span></p>
   </section>
 
-  <section>
-    <h2>Everything stays on your device</h2>
-    <p>It never calls home. There’s no server, no account, no analytics, and no network code in it. This page has no trackers on it either.</p>
-    <dl>
-      <div><dt>It reads</dt><dd>The Claude Code transcripts already on your computer, to count things like commits and passing tests.</dd></div>
-      <div><dt>It keeps</dt><dd>Counts and dates. Never your prompts, code, commands or file paths.</dd></div>
-      <div><dt>It shares</dt><dd>Only when you press Share on X, and nothing is posted until you press Post.</dd></div>
-    </dl>
-    <p><a href="${repo}">Read the code on GitHub</a></p>
-  </section>
-
-  <section id="install">
-    <h2>Install in the desktop app</h2>
-    <ol>
-      <li>Click <b>+</b> next to the prompt box, then <b>Plugins</b>, then <b>Add marketplace</b>.</li>
-      <li>Enter <code>n1tr0maverick/claude-code-achievements</code>.</li>
-      <li>Click <b>Add plugin</b>.</li>
-    </ol>
-    <p class="under">Needs Claude Code 2.1.345 or newer. Then type <code>/achievements</code> to see your badges.</p>
-  </section>
-
-  <p class="end">Free and open source, under the MIT license. A personal project, not made by Anthropic.</p>
+  <footer class="end"><span>Never calls home. Everything stays on your device.</span><nav><a href="${repo}">GitHub</a><span>Not made by Anthropic</span></nav></footer>
 </main>
 <script>
   const wins = ${JSON.stringify(WINS).replace(/</g, '\\u003c')}

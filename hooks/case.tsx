@@ -140,7 +140,7 @@ export function drawWall(
 export function drawList({ Box, Button, Progress, Text }: Table, held: AchievementsCase, page: string, acts: Acts) {
   const { title, sub } = headOf(held)
 
-  const Row = (id: string) => {
+  const Row = (id: string, isBrief = false) => {
     const { name, how, side, isEarned } = wordsOf(held, id)
 
     return (
@@ -154,7 +154,7 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
           <Text weight="semibold" dimColor={!isEarned}>
             {name}
           </Text>
-          <Text dimColor>{how}</Text>
+          {!isBrief && <Text dimColor>{how}</Text>}
         </Box>
         <Box flexShrink={0}>
           <Text dimColor>{side}</Text>
@@ -186,14 +186,14 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
         'Nearly there',
         ...held.closest.map(id => (
           <Progress
-            label={`${wordsOf(held, id).name}: ${wordsOf(held, id).how}`}
+            label={wordsOf(held, id).name}
             value={held.progress[id]?.part ?? 0}
             valueText={wordsOf(held, id).side}
             color={TIERS[BY_ID[id]?.tier ?? 'bronze'].color}
           />
         )),
       ),
-    held.latest.length > 0 && Section('Latest', ...held.latest.map(Row)),
+    held.latest.length > 0 && Section('Latest', ...held.latest.map(id => Row(id, true))),
   ]
 
   const category = () => {
@@ -202,8 +202,8 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
     const left = all.filter(id => held.unlocked[id] === undefined)
 
     return [
-      won.length > 0 && Section(`Earned, ${won.length} of ${all.length}`, ...won.map(Row)),
-      left.length > 0 && Section('Still to earn', ...left.map(Row)),
+      won.length > 0 && Section(`Earned, ${won.length} of ${all.length}`, ...won.map(id => Row(id))),
+      left.length > 0 && Section('Still to earn', ...left.map(id => Row(id))),
     ]
   }
 
@@ -213,19 +213,19 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
         <Text weight="bold">{title}</Text>
         <Text dimColor>{sub}</Text>
       </Box>
-      <Box gap={1} flexWrap="wrap">
+      <Box columnGap={2} flexWrap="wrap">
         {Object.entries({ overview: 'Overview', ...CATEGORIES }).map(([id, name]) => (
-          <Button key={`page-${id}`} label={name} variant={page === id ? 'primary' : 'secondary'} onPress={() => acts.onPage(id)} />
+          <Button key={`page-${id}`} label={name} plain dimColor={page !== id} onPress={() => acts.onPage(id)} />
         ))}
       </Box>
       <Box flexDirection="column" gap={1} overflowY="scroll">
         {page in CATEGORIES ? category() : overview()}
       </Box>
-      <Box gap={1} flexWrap="wrap">
-        <Button key="post" label="Share on X" onPress={acts.onPost} />
-        <Button key="share" label="Trophy page" onPress={acts.onShare} />
-        <Button key="mute" label={held.isMuted ? 'Sound: off' : 'Sound: on'} onPress={acts.onMute} />
-        <Button key="pace" label={`Pace: ${held.pace}`} onPress={acts.onPace} />
+      <Box columnGap={2} flexWrap="wrap">
+        <Button key="post" label="Share on X" plain onPress={acts.onPost} />
+        <Button key="share" label="Trophy page" plain dimColor onPress={acts.onShare} />
+        <Button key="mute" label={held.isMuted ? 'Sound off' : 'Sound on'} plain dimColor onPress={acts.onMute} />
+        <Button key="pace" label={`Pace ${held.pace}`} plain dimColor onPress={acts.onPace} />
       </Box>
     </Box>
   )

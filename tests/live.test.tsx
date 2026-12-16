@@ -197,8 +197,6 @@ describe('the past', () => {
     await prompt($)
     await finish($)
     await clock.settle()
-    const kept = (await $.command.run({ command: 'achievements', args: '' } as never)) as unknown
-    expect(JSON.stringify(kept)).toContain('earned')
     const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
     expect(await ui.find({ type: 'Text', text: /This week: all done/ })).toBeUndefined()
     await ui.unmount()

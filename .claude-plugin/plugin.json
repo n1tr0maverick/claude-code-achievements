@@ -1,6 +1,6 @@
 {
   "name": "achievements",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Achievements for Claude Code: a chime and a badge when you pass a milestone, weekly goals, and credit for everything you did before installing it.",
   "license": "MIT",
   "network": { "hosts": [] },

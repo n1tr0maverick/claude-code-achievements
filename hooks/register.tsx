@@ -398,10 +398,10 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     if (PERSON.has(e.origin.kind) && e.isMeta !== true) {
-      await update($, news, () => null)
       const t = await $.clock.now()
       if (e.command !== undefined) push(commandEvent(ctx, { t, name: e.command.name }))
       else {
+        await update($, news, () => null)
         const hasImage = e.attachments?.some(one => one.type === 'image') ?? false
         push(promptEvent(ctx, { t, text: e.text, cwd: await $.session.cwd(), hasImage, isMidTurn: e.turnId !== undefined }))
       }
@@ -471,7 +471,8 @@ export const register: Register = on => {
     const { isPlaced } = await open($)
     const held = caseOf(profile)
 
-    return say(isPlaced ? `${held.earned} of ${held.total} earned. Level ${held.level.level}, ${held.level.title}.` : shareText(held))
+    // With the case open beside it, a line in the chat would only say it twice.
+    return isPlaced ? {} : say(shareText(held))
   })
 
   // The one thing always on screen: the level, as quiet as the labels it sits

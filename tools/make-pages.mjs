@@ -66,11 +66,10 @@ function page({ title, about, picture, address }) {
   :root { color-scheme: dark }
   body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 900px); place-content: center; gap: 28px; padding: 24px; box-sizing: border-box; background: #141312; color: #f2f0ea; font: 17px/1.5 ${FACE} }
   img { display: block; width: 100%; height: auto; border-radius: 14px }
-  p { margin: 0; max-width: 60ch; color: #c9c6bd }
-  a { color: #f2f0ea }
+  a { color: #f2f0ea; text-underline-offset: 3px }
 </style>
 <img src="${picture}" width="1200" height="630" alt="${title}">
-<p>${about} <a href="${SITE}/">Find out</a>. It runs on your own device and never calls home.</p>
+<a href="${SITE}/">What level are you?</a>
 </html>
 `
 }
@@ -105,5 +104,6 @@ fs.mkdirSync(path.join(docs, 'sound'))
 for (const tier of ['bronze', 'silver', 'gold', 'prism']) {
   fs.copyFileSync(new URL(`../sounds/${tier}.wav`, import.meta.url), path.join(docs, 'sound', `${tier}.wav`))
 }
+fs.copyFileSync(new URL('../assets/terminal.png', import.meta.url), path.join(docs, 'terminal.png'))
 execFileSync('sips', ['-Z', '128', fileURLToPath(new URL('../.claude-plugin/icon.png', import.meta.url)), '--out', path.join(docs, 'icon.png')], { stdio: 'ignore' })
 fs.rmSync(work, { recursive: true, force: true })
