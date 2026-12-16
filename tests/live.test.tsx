@@ -259,7 +259,9 @@ describe('the past', () => {
       await ui.press({ key: 'badge-night' })
       expect(await ui.find({ type: 'Text', text: /^Secret$/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Night Shift/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: /^Obsidian$/ })).toBeDefined()
       await ui.press({ key: 'badge-commits-250' })
+      expect(await ui.find({ type: 'Text', text: /^Gold · Make 250 commits/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Make 250 commits. 64 of 250/ })).toBeDefined()
       await ui.unmount()
     }
@@ -267,6 +269,7 @@ describe('the past', () => {
       const ui = await $.ui.mount({ ...PANE, surface })
       expect(await ui.find({ type: 'Text', text: /2 of \d+ badges/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /◆/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Obsidian/ })).toBeDefined()
       await ui.press({ key: 'page-ship' })
       expect(await ui.find({ type: 'Text', text: /Commitment Issues/ })).toBeDefined()
       await ui.press({ key: 'page-secret' })

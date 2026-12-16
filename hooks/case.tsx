@@ -3,7 +3,7 @@
 // no pictures, so there it is a list, a page to a category.
 
 import { BY_ID, CATALOG, CATEGORIES, TIERS } from '../core/catalog.mjs'
-import { medal } from '../core/medals.mjs'
+import { medal, swatch } from '../core/medals.mjs'
 import type { AchievementsCase } from '../types'
 
 // The surfaces' tables differ only in `Svg`, so one loose set of tags will do;
@@ -36,8 +36,17 @@ function wordsOf(held: AchievementsCase, id: string) {
   const isHidden = one?.isSecret === true && at === undefined
   const side = at !== undefined ? dayOf(at) : goal > 1 && !isHidden ? `${count(value)} of ${count(goal)}` : ''
 
-  return { name: isHidden ? 'Secret' : (one?.name ?? ''), how: isHidden ? one.hint : (one?.how ?? ''), side, isEarned: at !== undefined }
+  return {
+    name: isHidden ? 'Secret' : (one?.name ?? ''),
+    how: isHidden ? one.hint : (one?.how ?? ''),
+    side,
+    isEarned: at !== undefined,
+    tier: isHidden || one === undefined ? '' : TIERS[one.tier].label,
+  }
 }
+
+// Easiest to rarest: what the colours mean.
+const LEGEND = Object.entries(TIERS).map(([tier, { label, color }]) => ({ tier: tier as keyof typeof TIERS, label, color }))
 
 const headOf = (held: AchievementsCase) => ({
   title: `Level ${held.level.level}, ${held.level.title}`,
@@ -110,7 +119,7 @@ export function drawWall(
             {about.name}
           </Text>
           <Text dimColor size="footnote">
-            {[about.how, about.side].filter(Boolean).join('. ')}
+            {[about.tier, [about.how, about.side].filter(Boolean).join('. ')].filter(Boolean).join(' · ')}
           </Text>
         </Box>
         <Box flexDirection="column" gap="xs">
@@ -121,6 +130,16 @@ export function drawWall(
                   <Svg source={medal(id, { isEarned: held.unlocked[id] !== undefined, size: 34 })} alt="" width={34} height={34} />
                 </Button>
               ))}
+            </Box>
+          ))}
+        </Box>
+        <Box columnGap="md" rowGap="xs" flexWrap="wrap" alignItems="center">
+          {[...LEGEND, { tier: 'slot' as const, label: 'Not yet' }].map(({ tier, label }) => (
+            <Box gap="xs" alignItems="center">
+              <Svg source={swatch(tier, 12)} alt="" width={12} height={12} />
+              <Text dimColor size="footnote">
+                {label}
+              </Text>
             </Box>
           ))}
         </Box>
@@ -221,6 +240,14 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
       <Box flexDirection="column" gap={1} overflowY="scroll">
         {page in CATEGORIES ? category() : overview()}
       </Box>
+      <Text>
+        {LEGEND.map(({ tier, label, color }) => (
+          <Text key={tier} color={color}>
+            ◆ <Text dimColor>{label}</Text>
+            {'  '}
+          </Text>
+        ))}
+      </Text>
       <Box columnGap={2} flexWrap="wrap">
         <Button key="post" label="Share on X" plain onPress={acts.onPost} />
         <Button key="share" label="Trophy page" plain dimColor onPress={acts.onShare} />

@@ -116,6 +116,18 @@ export function medal(id, { isEarned, size = 64 }) {
   return `${open(size)}${one.tier === 'prism' ? PRISM : ''}${tile(fill, tint)}${picture(one.icon, ink)}</svg>`
 }
 
+/** A blank tile in a tier's colours, for a legend. `slot` is an empty one. */
+export function swatch(tier, size = 14) {
+  if (tier === 'slot') {
+    return `${open(size)}<rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="${QUIET}" stroke-opacity=".6" stroke-width="5"/></svg>`
+  }
+  const { tile: fill, tint } = INKS[tier]
+  const edge = tier === 'obsidian' ? '<rect x="4" y="4" width="56" height="56" rx="15" fill="none" stroke="url(#rim)" stroke-width="6"/>' : ''
+  const defs = tier === 'prism' ? PRISM : tier === 'obsidian' ? OBSIDIAN : ''
+
+  return `${open(size)}${defs}${tile(fill, tier === 'bronze' || tier === 'silver' ? 0.55 : tint)}${edge}</svg>`
+}
+
 /** A thin ring filled by `part`, for the footer. */
 export function ring(part, size = 14) {
   const round = 2 * Math.PI * 26

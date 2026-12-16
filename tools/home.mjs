@@ -2,7 +2,7 @@
 // anywhere else, and nothing on it counts who visits.
 
 import { BY_ID, CATALOG, TIERS } from '../core/catalog.mjs'
-import { medal, ring } from '../core/medals.mjs'
+import { medal, ring, swatch } from '../core/medals.mjs'
 
 const INSTALL = '/plugin install achievements --marketplace n1tr0maverick/claude-code-achievements'
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
@@ -16,9 +16,15 @@ const WINS = ['first-green', 'commits-50', 'green-750', 'commits-2500'].map(id =
   badge: medal(id, { isEarned: true, size: 20 }),
 }))
 
+// What the colours mean, easiest to rarest.
+const legend = Object.entries(TIERS)
+  .map(([tier, { label }]) => `<span>${swatch(tier, 14)}${label}</span>`)
+  .concat(`<span>${swatch('slot', 14)}Secret</span>`)
+  .join('')
+
 const wall = CATALOG.map(one => {
   const name = one.isSecret ? 'Secret' : one.name
-  const how = one.isSecret ? one.hint : one.how
+  const how = one.isSecret ? one.hint : `${TIERS[one.tier].label} · ${one.how}`
 
   return `<button type="button" data-how="${escape(how)}" aria-label="${escape(`${name}: ${how}`)}" data-name="${escape(name)}">${medal(one.id, { isEarned: !one.isSecret, size: 44 })}</button>`
 }).join('')
@@ -77,6 +83,9 @@ export function home({ site, repo, face }) {
   .wall { display: grid; grid-template-columns: repeat(15, 1fr); gap: clamp(8px, 1.6vw, 16px) }
   .wall button, .wall svg { display: block; width: 100%; height: auto }
   .wall button { border-radius: 24%; aspect-ratio: 1 }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 24px; font-size: 14px }
+  .legend span { display: inline-flex; align-items: center; gap: 8px }
+  .legend svg { display: block; flex: none }
   #told { margin-top: 28px; min-height: 26px }
   #told b { color: var(--ink); font-weight: 600; margin-right: 10px }
 
@@ -109,8 +118,9 @@ export function home({ site, repo, face }) {
   </div>
 
   <section aria-label="Badges">
+    <p class="legend">${legend}</p>
     <div class="wall" id="wall">${wall}</div>
-    <p id="told" aria-live="polite"><b>${BY_ID['commits-250'].name}</b><span>${BY_ID['commits-250'].how}</span></p>
+    <p id="told" aria-live="polite"><b>${BY_ID['commits-250'].name}</b><span>${TIERS[BY_ID['commits-250'].tier].label} · ${BY_ID['commits-250'].how}</span></p>
   </section>
 
   <footer class="end"><span>Never calls home. Everything stays on your device.</span><nav><a href="${repo}">GitHub</a><span>Not made by Anthropic</span></nav></footer>

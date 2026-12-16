@@ -3,7 +3,7 @@
 // project, path or prompt is ever in the profile, so none can be here.
 
 import { BY_ID, CATALOG, CATEGORIES, TIERS } from './catalog.mjs'
-import { medal } from './medals.mjs'
+import { medal, swatch } from './medals.mjs'
 
 const count = n => n.toLocaleString('en-US')
 const plural = (n, one, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`
@@ -154,6 +154,8 @@ export function sharePage(held) {
   body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 ${PLAIN} }
   main { max-width: 1160px; margin: 0 auto; padding: 40px 24px 72px }
   #card { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #ffffff14 }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 8px; color: var(--quiet); font-size: 14px }
+  .legend span { display: inline-flex; align-items: center; gap: 8px }
   .acts { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 56px }
   button, .acts a { font: inherit; text-decoration: none; padding: 8px 16px; border-radius: 8px; border: 1px solid #ffffff2e; background: none; color: var(--ink); cursor: pointer }
   .acts .main { background: var(--ink); color: var(--ground); border-color: var(--ink) }
@@ -177,6 +179,7 @@ export function sharePage(held) {
 <main>
   ${shareCard(held)}
   <div class="acts"><a class="main" href="${escape(postLink(held))}" target="_blank" rel="noopener">Share on X</a><button id="save">Save as picture</button><button id="copy">Copy as text</button></div>
+  <p class="legend">${Object.entries(TIERS).map(([tier, { label }]) => `<span>${swatch(tier, 14)}${label}</span>`).join('')}<span>${swatch('slot', 14)}Not yet</span></p>
   ${trays.join('\n  ')}
 </main>
 <script>
