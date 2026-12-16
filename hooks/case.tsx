@@ -62,6 +62,8 @@ export function drawWall(
   // Set where the app is not on the machine this runs on: it opens a link itself.
   post: string | undefined,
   acts: Acts,
+  // Where a pointer can hover, a badge says what it is above itself; elsewhere a tap names it.
+  hasHover = true,
 ) {
   const across = Math.max(5, Math.min(12, Math.floor(columns / 6)))
   const now = BY_ID[picked] === undefined ? (held.latest[0] ?? CATALOG[0]?.id ?? '') : picked
@@ -114,22 +116,51 @@ export function drawWall(
       </Box>
 
       <Box flexDirection="column" gap="sm">
-        <Box flexDirection="column">
-          <Text weight="semibold" size="footnote">
-            {about.name}
-          </Text>
-          <Text dimColor size="footnote">
-            {[about.tier, [about.how, about.side].filter(Boolean).join('. ')].filter(Boolean).join(' · ')}
-          </Text>
-        </Box>
+        {!hasHover && (
+          <Box flexDirection="column">
+            <Text weight="semibold" size="footnote">
+              {about.name}
+            </Text>
+            <Text dimColor size="footnote">
+              {[about.tier, [about.how, about.side].filter(Boolean).join('. ')].filter(Boolean).join(' · ')}
+            </Text>
+          </Box>
+        )}
         <Box flexDirection="column" gap="xs">
           {Array.from({ length: Math.ceil(CATALOG.length / across) }, (_, y) => (
             <Box gap="xs">
-              {CATALOG.slice(y * across, (y + 1) * across).map(({ id }) => (
-                <Button key={`badge-${id}`} label={wordsOf(held, id).name} plain onPress={() => acts.onPick(id)}>
-                  <Svg source={medal(id, { isEarned: held.unlocked[id] !== undefined, size: 34 })} alt="" width={34} height={34} />
-                </Button>
-              ))}
+              {CATALOG.slice(y * across, (y + 1) * across).map(({ id }, x) => {
+                const words = wordsOf(held, id)
+                // Toward the middle, so a badge at either edge keeps its tip inside the pane.
+                const side = x < across / 2 ? { left: 0 } : { right: 0 }
+
+                return (
+                  <Box key={`over-${id}`}>
+                    <Button key={`badge-${id}`} label={words.name} plain onPress={() => acts.onPick(id)}>
+                      <Svg source={medal(id, { isEarned: held.unlocked[id] !== undefined, size: 34 })} alt="" width={34} height={34} />
+                    </Button>
+                    {hasHover && (
+                      <Box
+                        position="absolute"
+                        top={-3.4}
+                        {...side}
+                        display="none"
+                        hover={{ display: 'flex' }}
+                        flexDirection="column"
+                        paddingX={1}
+                        backgroundColor="#2a2926"
+                      >
+                        <Text color="#f2f0ea" weight="semibold" size="footnote" wrap="truncate-end">
+                          {words.name}
+                        </Text>
+                        <Text color="#b8b5ad" size="footnote" wrap="truncate-end">
+                          {[words.tier, words.how, words.side].filter(Boolean).join(' · ')}
+                        </Text>
+                      </Box>
+                    )}
+                  </Box>
+                )
+              })}
             </Box>
           ))}
         </Box>

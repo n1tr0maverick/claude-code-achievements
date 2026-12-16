@@ -25,6 +25,7 @@ Needs Claude Code 2.1.345 or newer.
 | `/achievements` | Your badges, level and weekly goals |
 | `/achievements x` | Share your level on X |
 | `/achievements share` | A page with a picture card to save |
+| `/achievements readme` | A card for your GitHub profile README |
 | `/achievements mute` | Chimes off (`unmute` for on) |
 | `/achievements pace calm` | Fewer interruptions (`normal`, `lively`) |
 | `/achievements rescan` | Look through old transcripts again |

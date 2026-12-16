@@ -64,6 +64,50 @@ export function postLink(held) {
   return `https://x.com/intent/post?text=${encodeURIComponent(postText(held))}&url=${encodeURIComponent(page)}`
 }
 
+// ---- A card for a GitHub profile README. The card is a file the person adds
+// to their own profile repository; the badges are the same pictures for
+// everyone, served by the project's site. GitHub shows each badge's title on
+// hover.
+
+const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+export const PROFILE_CARD = 'claude-code-achievements.svg'
+
+/** The person's level and numbers, as a picture. */
+export function profileCard(held) {
+  const told = [[`${held.earned}/${held.total}`, 'badges'], ...figures(held.totals).slice(0, 2)]
+  const columns = told.map(
+    ([n, what], i) =>
+      `<text x="${430 + i * 130}" y="104" font-size="30" font-weight="600" fill="${INK}">${escape(n)}</text>` +
+      `<text x="${430 + i * 130}" y="130" font-size="15" fill="${QUIET}">${escape(what)}</text>`,
+  )
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="190" viewBox="0 0 800 190" role="img" aria-label="Claude Code level ${held.level.level}, ${escape(held.level.title)}">` +
+    `<rect width="800" height="190" rx="16" fill="${GROUND}"/><g font-family="${FONT}">` +
+    `<text x="40" y="56" font-size="16" fill="${QUIET}">Claude Code achievements</text>` +
+    `<text x="38" y="128" font-size="64" font-weight="600" letter-spacing="-1.5" fill="${INK}">Level ${held.level.level}</text>` +
+    `<text x="40" y="160" font-size="18" fill="${QUIET}">${escape(held.level.title)}</text>` +
+    `${columns.join('')}` +
+    `<rect x="430" y="152" width="330" height="5" rx="2.5" fill="${RAISED}"/><rect x="430" y="152" width="${(330 * held.level.part).toFixed(1)}" height="5" rx="2.5" fill="${GOLD}"/>` +
+    `</g></svg>`
+  )
+}
+
+/** What goes in the README: the card, then the finest badges, each with its tooltip. */
+export function profileSnippet(held, size = 12) {
+  const badges = CATALOG.filter(one => held.unlocked[one.id] !== undefined)
+    .sort((a, b) => TIERS[b.tier].rank - TIERS[a.tier].rank || held.unlocked[b.id] - held.unlocked[a.id])
+    .slice(0, size)
+    .map(one => {
+      const tip = `${one.name} · ${TIERS[one.tier].label} · ${one.how} · Earned ${dayOf(held.unlocked[one.id])}`
+
+      return `<a href="${SITE}/"><img src="${SITE}/badge/${one.id}.svg" width="40" height="40" alt="${escape(one.name)}" title="${escape(tip)}"></a>`
+    })
+  const alt = `Claude Code level ${held.level.level}, ${held.level.title}: ${held.earned} of ${held.total} achievements`
+
+  return `<a href="${SITE}/"><img src="${PROFILE_CARD}" width="600" alt="${escape(alt)}"></a>\n\n${badges.join(' ')}\n`
+}
+
 /** The finest eight: best metal first, then one of each engraving, then newest. */
 function showcase(held) {
   const won = CATALOG.filter(one => held.unlocked[one.id] !== undefined).sort(

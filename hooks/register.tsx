@@ -5,7 +5,7 @@ import { BY_ID, CATALOG_VERSION, TIERS } from '../core/catalog.mjs'
 import { apply, levelOf, pointsOf, settle } from '../core/engine.mjs'
 import { isRow, newHistory } from '../core/history.mjs'
 import { medal, ring } from '../core/medals.mjs'
-import { postLink, sharePage, shareText } from '../core/share.mjs'
+import { PROFILE_CARD, postLink, profileCard, profileSnippet, sharePage, shareText } from '../core/share.mjs'
 import { commandEvent, newContext, promptEvent, toolEvent, turnEvent } from '../core/signals.mjs'
 import type { Event } from '../core/signals.mjs'
 import type { AchievementsNews } from '../types'
@@ -331,6 +331,23 @@ async function share($: EngineInterface) {
   return { said: isOpen ? 'Your trophy page is open in the browser.' : `Your trophy page: ${path}`, text: shareText(held) }
 }
 
+/** Writes the card and snippet for a GitHub profile README, and copies the snippet. */
+async function readme($: EngineInterface) {
+  const profile = await load($)
+  if (profile === undefined) return NOT_YET
+  const held = caseOf(profile)
+  const folder = `${await homeOf($)}/achievements/readme`
+  const snippet = profileSnippet(held)
+  await $.fs.write(`${folder}/${PROFILE_CARD}`, profileCard(held))
+  await $.fs.write(`${folder}/README-snippet.md`, snippet)
+  const { isCopied } = await $.ui.copy({ text: snippet }).catch(() => ({ isCopied: false }))
+
+  return [
+    `Your card: ${folder}/${PROFILE_CARD}`,
+    `Add it to your profile repository (github.com/<you>/<you>) and paste the ${isCopied ? 'copied snippet' : `snippet in ${folder}/README-snippet.md`} into its README.`,
+  ].join('\n')
+}
+
 /** Opens X with a post written. Its link brings the level's picture with it. */
 async function post($: EngineInterface) {
   const profile = await load($)
@@ -391,8 +408,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'achievements',
-      description: 'Open your trophy case, or: share, x, mute, unmute, pace, rescan',
-      argumentHint: '[share | x | mute | unmute | pace calm|normal|lively | rescan]',
+      description: 'Open your trophy case, or: share, x, readme, mute, unmute, pace, rescan',
+      argumentHint: '[share | x | readme | mute | unmute | pace calm|normal|lively | rescan]',
       aliases: ['trophies'],
       immediate: true,
     })
@@ -464,6 +481,7 @@ export const register: Register = on => {
       return say(`${text}\n\n${said}`.trim())
     }
     if (verb === 'x') return say(await post($))
+    if (verb === 'readme') return say(await readme($))
     if (verb === 'rescan') return say(await rescan($))
     if (verb === 'mute' || verb === 'unmute') {
       if (!(await setMuted($, verb === 'mute'))) return say(NOT_YET)
@@ -545,6 +563,6 @@ export const register: Register = on => {
 
     return e.surface === 'terminal'
       ? drawList(table as unknown as Table, held, tab, acts)
-      : drawWall(table as unknown as Table, e.props.bodyColumns, held, badge, e.surface === 'desktop' ? undefined : postLink(held), acts)
+      : drawWall(table as unknown as Table, e.props.bodyColumns, held, badge, e.surface === 'desktop' ? undefined : postLink(held), acts, e.surface !== 'mobile')
   })
 }

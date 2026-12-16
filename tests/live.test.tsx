@@ -194,8 +194,7 @@ describe('the past', () => {
     expect(seen.scans).toBe(1)
     expect(seen.sounds).toEqual([])
     const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-    await ui.press({ key: 'badge-merge-1' })
-    expect(await ui.find({ type: 'Text', text: /Merge a pull request\. Sep 2, 2026/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Bronze · Merge a pull request · Sep 2, 2026$/ })).toBeDefined()
     await ui.unmount()
     await start($)
     await clock.settle()
@@ -254,6 +253,13 @@ describe('the past', () => {
     for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
       const ui = await $.ui.mount({ ...PANE, surface })
       expect([surface, await ui.find({ type: 'Text', text: /2 of \d+ badges/ }) !== undefined]).toEqual([surface, true])
+      // A tip waits above each badge where a pointer can hover.
+      const tip = await ui.find({ type: 'Text', text: /^Gold · Make 250 commits · 64 of 250$/ })
+      expect([surface, tip !== undefined]).toEqual([surface, surface !== 'mobile'])
+      if (surface !== 'mobile') {
+        await ui.unmount()
+        continue
+      }
       await ui.press({ key: 'badge-commits-50' })
       expect([surface, await ui.find({ type: 'Text', text: /^Commitment Issues$/ }) !== undefined]).toEqual([surface, true])
       await ui.press({ key: 'badge-night' })
@@ -305,6 +311,18 @@ describe('the past', () => {
     expect(await phone.find({ type: 'Button', key: 'post' } as never)).toBeUndefined()
     expect(await phone.find({ type: 'Link' } as never)).toBeDefined()
     await phone.unmount()
+  })
+
+  test('a README card: the card, and badges whose tooltips say what each is', async ($, on) => {
+    const { seen, clock } = world(on, { past: past() })
+    await start($)
+    await clock.settle()
+    const said = JSON.stringify(await $.command.run({ command: 'achievements', args: 'readme' } as never))
+    expect(said).toContain('claude-code-achievements.svg')
+    const written = Object.fromEntries(Object.entries(seen.files).map(([path, text]) => [path.split('/').pop(), text]))
+    expect(written['claude-code-achievements.svg']).toContain('Level 2')
+    expect(written['README-snippet.md']).toContain('badge/commits-50.svg')
+    expect(written['README-snippet.md']).toContain('title=\\"Commitment Issues · Silver · Make 50 commits · Earned')
   })
 
   test('no prompt, path or command is ever written down', async ($, on) => {

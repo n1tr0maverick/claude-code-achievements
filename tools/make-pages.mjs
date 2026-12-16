@@ -10,6 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { CATALOG } from '../core/catalog.mjs'
 import { levelOf } from '../core/engine.mjs'
 import { medal } from '../core/medals.mjs'
 import { PAGES } from '../core/share.mjs'
@@ -100,6 +101,9 @@ for (let level = 1; level <= PAGES; level++) {
 
 draw('home', homeCard({ face: FACE }))
 fs.writeFileSync(path.join(docs, 'index.html'), home({ site: SITE, repo: REPO, face: FACE }))
+// Every badge, earned, for profile READMEs to show.
+fs.mkdirSync(path.join(docs, 'badge'))
+for (const one of CATALOG) fs.writeFileSync(path.join(docs, 'badge', `${one.id}.svg`), medal(one.id, { isEarned: true, size: 64 }))
 fs.mkdirSync(path.join(docs, 'sound'))
 for (const tier of ['bronze', 'silver', 'gold', 'prism']) {
   fs.copyFileSync(new URL(`../sounds/${tier}.wav`, import.meta.url), path.join(docs, 'sound', `${tier}.wav`))
