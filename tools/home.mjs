@@ -64,10 +64,15 @@ export function home({ site, repo, face }) {
   #label { display: inline-flex; align-items: center; gap: 8px; color: var(--quiet); white-space: nowrap }
   #label svg { display: block }
 
-  .shots { display: grid; gap: 40px }
+  .shots { display: grid; gap: 48px }
   figure { margin: 0 }
-  figure img { display: block; width: 100%; height: auto; border-radius: 12px }
-  figcaption { margin-top: 12px; font-size: 15px; color: var(--quiet) }
+  /* One frame for both, in the screenshots' own dark, so neither floats. */
+  .frame { background: #1d1c1a; border-radius: 14px; overflow: hidden }
+  .frame img { display: block; width: 100%; height: auto }
+  /* The desktop strip at its real size, centred, as tall as it needs. */
+  .strip { display: grid; place-items: center; padding: clamp(28px, 5vw, 48px) 20px; background: #191919 }
+  .strip img { width: min(100%, 509px) }
+  figcaption { margin-top: 14px; font-size: 15px; color: var(--quiet) }
 
   .wall { display: grid; grid-template-columns: repeat(15, 1fr); gap: clamp(8px, 1.6vw, 16px) }
   .wall button, .wall svg { display: block; width: 100%; height: auto }
@@ -99,8 +104,8 @@ export function home({ site, repo, face }) {
   <div class="prompt"><button type="button" id="try">Pass a milestone</button><span id="label" role="status"></span></div>
 
   <div class="shots">
-    <figure><img src="terminal.png" width="1600" height="1010" alt="Claude Code in a terminal, with the trophy case open beside the chat and a win shown under the prompt"><figcaption>In the terminal</figcaption></figure>
-    <figure><img src="desktop.png" width="1156" height="72" alt="The prompt footer of the Claude desktop app, with the label Achievements: Level 11"><figcaption>On the desktop</figcaption></figure>
+    <figure><div class="frame"><img src="terminal.png" width="1600" height="1010" alt="Claude Code in a terminal, with the trophy case open beside the chat and a win shown under the prompt"></div><figcaption>In the terminal</figcaption></figure>
+    <figure><div class="frame strip"><img src="desktop.png" width="509" height="36" alt="The prompt footer of the Claude desktop app, with the label Achievements: Level 11"></div><figcaption>On the desktop</figcaption></figure>
   </div>
 
   <section aria-label="Badges">
