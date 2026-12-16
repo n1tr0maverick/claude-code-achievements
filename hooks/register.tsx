@@ -5,10 +5,10 @@ import { BY_ID, TIERS } from '../core/catalog.mjs'
 import { apply, levelOf, pointsOf, settle } from '../core/engine.mjs'
 import { isRow, newHistory } from '../core/history.mjs'
 import { medal, ring } from '../core/medals.mjs'
-import { sharePage, shareText } from '../core/share.mjs'
+import { postLink, shareCard, sharePage, shareText } from '../core/share.mjs'
 import { commandEvent, newContext, promptEvent, toolEvent, turnEvent } from '../core/signals.mjs'
 import type { Event } from '../core/signals.mjs'
-import type { AchievementsNews } from '../types'
+import type { AchievementsCase, AchievementsNews } from '../types'
 import { drawList, drawWall } from './case'
 import type { Table } from './case'
 import { absorb, caseOf, fromHistory, isProfile, newsOf, takeDue } from './profile'
@@ -284,21 +284,80 @@ function count(profile: Profile, batch: readonly Event[]) {
   if (level > before) pending.push({ kind: 'level', level })
 }
 
+/** Opens a file or an address the way a double click would. */
+async function openOutside($: EngineInterface, target: string) {
+  const { sysname } = await $.session.machine()
+  // Not `start`, which reads the `&` of an address as a second command.
+  const argv =
+    sysname === 'Darwin'
+      ? ['open', target]
+      : sysname === 'Windows_NT'
+        ? ['rundll32', 'url.dll,FileProtocolHandler', target]
+        : ['xdg-open', target]
+
+  return $.process.run(argv, { timeoutMs: 10_000 }).then(
+    ran => ran.exitCode === 0 || sysname === 'Windows_NT',
+    () => false,
+  )
+}
+
 async function share($: EngineInterface) {
   const profile = await load($)
   if (profile === undefined) return { said: NOT_YET, text: '' }
   const held = caseOf(profile)
   const path = `${await homeOf($)}/achievements/trophies.html`
   await $.fs.write(path, sharePage(held))
-  const { sysname } = await $.session.machine()
-  const opener =
-    sysname === 'Darwin' ? ['open', path] : sysname === 'Windows_NT' ? ['cmd', '/c', 'start', '', path] : ['xdg-open', path]
-  const isOpen = await $.process.run(opener, { timeoutMs: 10_000 }).then(
-    ran => ran.exitCode === 0,
-    () => false,
-  )
+  const isOpen = await openOutside($, path)
 
   return { said: isOpen ? 'Your trophy page is open in the browser.' : `Your trophy page: ${path}`, text: shareText(held) }
+}
+
+const COPY_PICTURE = 'on run argv\nset the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)\nend run'
+
+/** Puts the card on the clipboard as a picture, where the system can draw one: macOS. */
+async function copyCard($: EngineInterface, held: AchievementsCase) {
+  const { sysname } = await $.session.machine()
+  if (sysname !== 'Darwin') return false
+  const card = `${await homeOf($)}/achievements/card`
+  try {
+    await $.fs.write(`${card}.svg`, shareCard(held, true))
+    // `sips` says it went well when it did not: with the last picture gone,
+    // a failure leaves nothing to copy, not an old card.
+    await $.fs.remove(`${card}.png`).catch(() => undefined)
+    await $.process.run(['sips', '-s', 'format', 'png', `${card}.svg`, '--out', `${card}.png`], { timeoutMs: 20_000 })
+    const copied = await $.process.run(['osascript', '-e', COPY_PICTURE, `${card}.png`], { timeoutMs: 10_000 })
+
+    return copied.exitCode === 0
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Opens X with a post written and the card ready to paste, since a link to X
+ * can carry words but no picture. The person posts it, or not.
+ */
+async function post($: EngineInterface) {
+  const profile = await load($)
+  if (profile === undefined) return NOT_YET
+  const held = caseOf(profile)
+  if (!(await copyCard($, held))) {
+    // The trophy page draws and copies the card in any browser.
+    const { said } = await share($)
+
+    return `${said} Press Share on X there: it copies your card for the post.`
+  }
+  const link = postLink(held)
+
+  return (await openOutside($, link)) ? 'Your post is ready on X, and your card is copied. Paste it in with ⌘V.' : `Your card is copied. Share it on X: ${link}`
+}
+
+async function pressPost($: EngineInterface) {
+  try {
+    $.ui.toast(await post($), { timeoutMs: 10_000 })
+  } catch {
+    $.ui.toast('Couldn’t open X.')
+  }
 }
 
 async function pressShare($: EngineInterface) {
@@ -344,8 +403,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'achievements',
-      description: 'Open your trophy case, or: share, mute, unmute, pace, rescan',
-      argumentHint: '[share | mute | unmute | pace calm|normal|lively | rescan]',
+      description: 'Open your trophy case, or: share, x, mute, unmute, pace, rescan',
+      argumentHint: '[share | x | mute | unmute | pace calm|normal|lively | rescan]',
       aliases: ['trophies'],
       immediate: true,
     })
@@ -416,6 +475,7 @@ export const register: Register = on => {
 
       return say(`${text}\n\n${said}`.trim())
     }
+    if (verb === 'x') return say(await post($))
     if (verb === 'rescan') return say(await rescan($))
     if (verb === 'mute' || verb === 'unmute') {
       if (!(await setMuted($, verb === 'mute'))) return say(NOT_YET)
@@ -489,12 +549,13 @@ export const register: Register = on => {
       onPage: (id: string) => void update($, page, () => id),
       onPick: (id: string) => void update($, picked, () => id),
       onShare: () => void pressShare($),
+      onPost: () => void pressPost($),
       onMute: () => void setMuted($),
       onPace: () => void setPace($),
     }
 
     return e.surface === 'terminal'
       ? drawList(table as unknown as Table, held, tab, acts)
-      : drawWall(table as unknown as Table, e.props.bodyColumns, held, badge, acts)
+      : drawWall(table as unknown as Table, e.props.bodyColumns, held, badge, e.surface === 'desktop' ? undefined : postLink(held), acts)
   })
 }

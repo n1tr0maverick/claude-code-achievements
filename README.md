@@ -2,9 +2,23 @@
 
 ![All 90 badges](assets/badges.png)
 
-Achievements for Claude Code. A quiet label by the prompt shows your level. Pass a milestone and it briefly says what you won, with a chime.
+Track your Claude Code achievements, and share where you are with friends.
 
-Your past counts. The first time it runs, it reads the transcripts already on your machine and credits what you had earned, dated to the day you earned it.
+A quiet label by the prompt shows your level. Pass a milestone and it briefly says what you won, with a chime. Your past counts too: the first time it runs, it credits what you had already earned, dated to the day you earned it.
+
+## Everything stays on your device
+
+This mod never calls home. It has no server, no account, no analytics and no telemetry, and there is no network code in it.
+
+- **It reads** the Claude Code transcripts already on your computer, to count things like commits and passing test runs.
+- **It keeps** counts and dates, in `~/.claude`. Projects, skills, MCP servers and file types are kept only as one-way fingerprints, so each is counted once. Your prompts, code, commands and file paths are never saved.
+- **It shares** only when you press Share on X. That opens X in your browser with your level, badge count and up to three totals, such as commits, filled in. Nothing is posted until you press Post.
+
+You can check: this searches the code for anything that could reach the network, and finds nothing.
+
+```
+grep -rnE "http\.|fetch\(|WebSocket|XMLHttpRequest|sendBeacon" core hooks
+```
 
 ## What you get
 
@@ -12,12 +26,14 @@ Your past counts. The first time it runs, it reads the transcripts already on yo
 - **One small label** at the right of the prompt's footer: your level, or what you just won until your next prompt. Click it on the desktop to open the case.
 - **Three weekly goals**, each about three quarters of your usual week. New ones come every Monday.
 - **A trophy case**: type `/achievements`.
-- **A page to share**, with a picture card: type `/achievements share`.
+- **Share on X**: one press writes the post and makes a picture card with your level, best badges and totals. On a Mac the card is copied for you, so you paste it into the post. Elsewhere your trophy page opens, with a button that does the same.
+- **A trophy page** with a picture card to save or paste: type `/achievements share`.
 
 | Command | What it does |
 | --- | --- |
 | `/achievements` | Opens the trophy case |
 | `/achievements share` | Opens your trophy page in the browser, and prints a version to paste |
+| `/achievements x` | Opens X with a post about where you are, and your card ready to paste |
 | `/achievements mute`, `unmute` | Turns the chimes off or on |
 | `/achievements pace calm` | Waits at least an hour between wins. `normal` waits ten minutes, `lively` doesn't wait |
 | `/achievements rescan` | Looks through your transcripts again for anything missed |
@@ -28,13 +44,9 @@ Wins are told only when a turn ends. Those that land close together come as one,
 
 Tokens, cost and hours. Weekends never break a streak. Runs nobody watches, such as `claude -p` in a script, earn nothing.
 
-## Your data
+## Keeping your progress
 
-Everything stays on your machine, and nothing is sent anywhere. It keeps counts and dates. Projects, skills, MCP servers and file types are kept as one-way fingerprints, only so each is counted once. Prompts, code, commands and paths are never saved.
-
-The share page holds only counts, dates and badges.
-
-A copy of your progress is in `~/.claude/achievements/profile.json`, so it survives a reinstall.
+A copy of your progress is in `~/.claude/achievements/profile.json`, so it survives a reinstall. Delete that folder after uninstalling to remove it.
 
 ## Install
 

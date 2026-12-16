@@ -9,11 +9,12 @@ import type { AchievementsCase } from '../types'
 // The surfaces' tables differ only in `Svg`, so one loose set of tags will do;
 // the engine checks every tree it is given.
 type Tag = (props: Record<string, unknown>) => JSX.Element
-export type Table = { Box: Tag; Text: Tag; Button: Tag; Progress: Tag; Svg: Tag }
+export type Table = { Box: Tag; Text: Tag; Button: Tag; Progress: Tag; Svg: Tag; Link: Tag }
 export type Acts = {
   onPage: (page: string) => void
   onPick: (id: string) => void
   onShare: () => void
+  onPost: () => void
   onMute: () => void
   onPace: () => void
 }
@@ -44,7 +45,15 @@ const headOf = (held: AchievementsCase) => ({
 })
 
 /** The case as pictures. */
-export function drawWall({ Box, Button, Svg, Text }: Table, columns: number, held: AchievementsCase, picked: string, acts: Acts) {
+export function drawWall(
+  { Box, Button, Link, Svg, Text }: Table,
+  columns: number,
+  held: AchievementsCase,
+  picked: string,
+  // Set where the app is not on the machine this runs on: it opens a link itself.
+  post: string | undefined,
+  acts: Acts,
+) {
   const across = Math.max(5, Math.min(12, Math.floor(columns / 6)))
   const now = BY_ID[picked] === undefined ? (held.latest[0] ?? CATALOG[0]?.id ?? '') : picked
   const about = wordsOf(held, now)
@@ -117,8 +126,9 @@ export function drawWall({ Box, Button, Svg, Text }: Table, columns: number, hel
         </Box>
       </Box>
 
-      <Box gap="sm">
-        <Button key="share" label="Share" onPress={acts.onShare} />
+      <Box gap="sm" alignItems="center" flexWrap="wrap">
+        {post === undefined ? <Button key="post" label="Share on X" onPress={acts.onPost} /> : <Link href={post} label="Share on X" />}
+        <Button key="share" label="Trophy page" onPress={acts.onShare} />
         <Button key="mute" label={held.isMuted ? 'Sound off' : 'Sound on'} onPress={acts.onMute} />
         <Button key="pace" label={`Pace: ${held.pace}`} onPress={acts.onPace} />
       </Box>
@@ -212,7 +222,8 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
         {page in CATEGORIES ? category() : overview()}
       </Box>
       <Box gap={1} flexWrap="wrap">
-        <Button key="share" label="Share" onPress={acts.onShare} />
+        <Button key="post" label="Share on X" onPress={acts.onPost} />
+        <Button key="share" label="Trophy page" onPress={acts.onShare} />
         <Button key="mute" label={held.isMuted ? 'Sound: off' : 'Sound: on'} onPress={acts.onMute} />
         <Button key="pace" label={`Pace: ${held.pace}`} onPress={acts.onPace} />
       </Box>

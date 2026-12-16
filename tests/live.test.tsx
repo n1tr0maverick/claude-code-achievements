@@ -23,18 +23,18 @@ async function footer($: Engine, surface: 'terminal' | 'desktop') {
   return said
 }
 
-type World = { toasts: string[]; sounds: string[]; scans: number; files: Record<string, string> }
+type World = { toasts: string[]; sounds: string[]; scans: number; ran: string[][]; files: Record<string, string> }
 
 /** An engine beneath the mod: a clock, a store, a screen, and a past. */
-function world(on: On, options: { past?: object; store?: Record<string, unknown>; surfaces?: string[] } = {}) {
-  const { past = { stats: newStats(), unlocked: {} }, store, surfaces = ['terminal'] } = options
-  const seen: World = { toasts: [], sounds: [], scans: 0, files: {} }
+function world(on: On, options: { past?: object; store?: Record<string, unknown>; surfaces?: string[]; system?: string } = {}) {
+  const { past = { stats: newStats(), unlocked: {} }, store, surfaces = ['terminal'], system = 'Darwin' } = options
+  const seen: World = { toasts: [], sounds: [], scans: 0, ran: [], files: {} }
   const clock = mock.clock(on, { now: NOON })
   mock.store(on, store)
   mock.env(on, { HOME: '/home/me' })
   on('session.surfaces', () => ({ value: surfaces as never }))
   on('session.cwd', () => ({ value: '/w/app' }))
-  on('session.machine', () => ({ value: { sysname: 'Darwin', release: '1', machine: 'arm64', packageManagers: [], runtimes: ['node'] } }))
+  on('session.machine', () => ({ value: { sysname: system, release: '1', machine: 'arm64', packageManagers: [], runtimes: ['node'] } }))
   on('session.waitUntil', () => ({ value: undefined }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.end', (_, e) => ({ sessionId: e.sessionId ?? 's' }) as never)
@@ -43,6 +43,7 @@ function world(on: On, options: { past?: object; store?: Record<string, unknown>
   on('command.register', () => ({ value: { command: 'achievements' } }) as never)
   on('process.run', (_, e) => {
     if (e.argv.join(' ').includes('scan.mjs')) seen.scans += 1
+    seen.ran.push([...e.argv])
     return { value: { exitCode: 0, stdout: JSON.stringify(past), stderr: '' } } as never
   })
   on('fs.read', () => {
@@ -255,6 +256,42 @@ describe('the past', () => {
       await ui.press({ key: 'page-overview' })
       await ui.unmount()
     }
+  })
+
+  test('a press opens X with the post written, and posts nothing', async ($, on) => {
+    const { seen, clock } = world(on, { past: past() })
+    await start($)
+    await clock.settle()
+    for (const surface of ['terminal', 'desktop'] as const) {
+      const ui = await $.ui.mount({ ...PANE, surface })
+      await ui.press({ key: 'post' })
+      await ui.unmount()
+    }
+    await $.command.run({ command: 'achievements', args: 'x' } as never)
+    // The picture is on the clipboard before X is in front.
+    expect(seen.ran.map(argv => argv[0]).filter(name => name !== 'node')).toEqual(['sips', 'osascript', 'open', 'sips', 'osascript', 'open', 'sips', 'osascript', 'open'])
+    expect(seen.files['/home/me/.claude/achievements/card.svg']).toContain('width=\\"2400\\"')
+    const opened = seen.ran.filter(argv => argv[0] === 'open').map(argv => new URL(argv[1] ?? ''))
+    expect(opened.length).toBe(3)
+    for (const link of opened) {
+      expect(link.host + link.pathname).toBe('x.com/intent/post')
+      expect(link.searchParams.get('text')).toContain('2 of 90 achievements, 64 commits')
+      expect((link.searchParams.get('text') ?? '').length < 250).toBe(true)
+    }
+    // A phone opens the address itself, not on the machine Claude runs on.
+    const phone = await $.ui.mount({ ...PANE, surface: 'mobile' })
+    expect(await phone.find({ type: 'Button', key: 'post' } as never)).toBeUndefined()
+    expect(await phone.find({ type: 'Link' } as never)).toBeDefined()
+    await phone.unmount()
+  })
+
+  test('where the system draws no picture, the trophy page does it', async ($, on) => {
+    const { seen, clock } = world(on, { past: past(), system: 'Linux' })
+    await start($)
+    await clock.settle()
+    const said = await $.command.run({ command: 'achievements', args: 'x' } as never)
+    expect(JSON.stringify(said)).toContain('Press Share on X there')
+    expect(seen.ran.at(-1)).toEqual(['xdg-open', '/home/me/.claude/achievements/trophies.html'])
   })
 
   test('no prompt, path or command is ever written down', async ($, on) => {
