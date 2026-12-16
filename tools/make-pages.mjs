@@ -104,6 +104,6 @@ fs.mkdirSync(path.join(docs, 'sound'))
 for (const tier of ['bronze', 'silver', 'gold', 'prism']) {
   fs.copyFileSync(new URL(`../sounds/${tier}.wav`, import.meta.url), path.join(docs, 'sound', `${tier}.wav`))
 }
-fs.copyFileSync(new URL('../assets/terminal.png', import.meta.url), path.join(docs, 'terminal.png'))
+for (const shot of ['terminal', 'desktop']) fs.copyFileSync(new URL(`../assets/${shot}.png`, import.meta.url), path.join(docs, `${shot}.png`))
 execFileSync('sips', ['-Z', '128', fileURLToPath(new URL('../.claude-plugin/icon.png', import.meta.url)), '--out', path.join(docs, 'icon.png')], { stdio: 'ignore' })
 fs.rmSync(work, { recursive: true, force: true })

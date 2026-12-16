@@ -1,6 +1,6 @@
 /** What was just won, told in the footer until the person's next prompt. */
 export type AchievementsNews = {
-  tone: 'goal' | 'bronze' | 'silver' | 'gold' | 'prism' | 'reveal'
+  tone: 'goal' | 'bronze' | 'silver' | 'gold' | 'prism' | 'obsidian' | 'reveal'
   /** The badge to draw beside it, if one was won. */
   badge: string
   text: string

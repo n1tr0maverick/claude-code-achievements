@@ -49,6 +49,25 @@ const ICONS = {
   door: 'M6 20.5V4l10-1v18zM3.5 20.5h17M13 12v.1M16 5h2.5v15.5',
   firework: 'M12 12v9M12 8.5V4M9 10L5.5 6.5M15 10l3.5-3.5M8.5 12.5H4M15.5 12.5H20M9.5 15L7 17.5M14.5 15l2.5 2.5',
   pie: 'M5 8.5c1-2 2.5-2.5 4-2.5h10.5M9 6v12.5M15 6v10c0 2 1.5 3 3.5 2',
+  monolith: 'M8.5 3.5h7v17h-7zM4 20.5h16',
+  merge: 'M6.5 3.5a2 2 0 100 4 2 2 0 000-4zM6.5 7.5v13M6.5 11c0 4 4.5 5.5 9 5.5M17.5 14.5a2 2 0 100 4 2 2 0 000-4z',
+  tag: 'M3.5 12.5v-8a1 1 0 011-1h8l8 8-9 9zM8 8v.1',
+  flask: 'M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 001.3 2h11.4A1.5 1.5 0 0019 19l-5.5-9.5v-6M7.5 15h9',
+  shield: 'M12 3.5l7.5 3V12c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6.5zM8.5 12l2.5 2.5 4.5-5',
+  trash: 'M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10.5V17M14 10.5V17',
+  eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
+  crane: 'M6.5 20.5V3.5M6.5 5h13L6.5 11M17.5 5v4.5M16 9.5h3v2.5h-3zM3 20.5h7',
+  database: 'M5 6c0-1.4 3.1-2.5 7-2.5S19 4.6 19 6s-3.1 2.5-7 2.5S5 7.4 5 6zM5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5',
+  box: 'M12 3.5l8 4v9l-8 4-8-4v-9zM4 7.5l8 4 8-4M12 11.5v9',
+  wave: 'M12 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2',
+  wrench: 'M14.5 4a4.5 4.5 0 00-4.2 6.1L4 16.4a2 2 0 002.8 2.8l6.3-6.3A4.5 4.5 0 0019.8 8l-2.6 2.6-2.8-.8-.8-2.8 2.6-2.6A4.5 4.5 0 0014.5 4z',
+  hook: 'M15.5 2.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM15.5 5.5v8a5 5 0 01-10 0V11L3 13.5',
+  puzzle: 'M5 8.5h3.5a2 2 0 114 0H16V12a2 2 0 110 4v3.5H5V16a2 2 0 100-4z',
+  infinity: 'M12 12c-2-2.5-3.5-4-5.5-4a4 4 0 000 8c2 0 3.5-1.5 5.5-4s3.5-4 5.5-4a4 4 0 010 8c-2 0-3.5-1.5-5.5-4z',
+  broom: 'M15.5 3L11.5 12M8 12h7l2.5 8.5H5.5zM9.5 16v4.5M13 16v4.5',
+  stopwatch: 'M12 7.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM12 14v-3.5M10 3.5h4M12 3.5v4M17.5 7.5L19 6',
+  pumpkin: 'M12 7c4.5 0 8 2.5 8 6.5S16.5 20 12 20s-8-2.5-8-6.5S7.5 7 12 7zM12 7c-2 2-2 11 0 13M12 7c2 2 2 11 0 13M12 7c0-2 1-3.5 2.5-4',
+  frog: 'M7 8.5a2 2 0 114 0M13 8.5a2 2 0 114 0M4.5 14c0-3 3.5-5.5 7.5-5.5s7.5 2.5 7.5 5.5-3.5 5.5-7.5 5.5-7.5-2.5-7.5-5.5zM9 15c1.8 1.3 4.2 1.3 6 0',
   lock: 'M9 9.5a3 3 0 116 0c0 2-3 2.2-3 4.5M12 17.4v.2',
 }
 
@@ -57,15 +76,20 @@ const INKS = {
   silver: { tile: '#8496a9', tint: 0.22, ink: '#8496a9' },
   gold: { tile: '#e0a526', tint: 1, ink: '#3d2a00' },
   prism: { tile: 'url(#prism)', tint: 1, ink: '#ffffff' },
+  obsidian: { tile: '#141418', tint: 1, ink: '#f0c35a' },
 }
 const PRISM =
   '<defs><linearGradient id="prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fc3b8"/>' +
   '<stop offset=".5" stop-color="#6f7df0"/><stop offset="1" stop-color="#c76bd6"/></linearGradient></defs>'
+// Black glass with a gold edge, for the numbers almost nobody reaches.
+const OBSIDIAN =
+  '<defs><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a6"/>' +
+  '<stop offset=".5" stop-color="#c9952e"/><stop offset="1" stop-color="#7a5514"/></linearGradient></defs>'
 // A grey that shows on a light window and a dark one.
 const QUIET = '#8b8f96'
 
 // Pictures made of open lines: filled, they would show wedges between the ends.
-const LINES = new Set(['baton', 'check', 'fork', 'heart', 'hive', 'pie', 'prompt', 'repeat', 'rewind'])
+const LINES = new Set(['baton', 'check', 'crane', 'fork', 'heart', 'hive', 'hook', 'pie', 'prompt', 'repeat', 'rewind', 'wave'])
 
 const open = size => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">`
 const tile = (fill, opacity) => `<rect x="2" y="2" width="60" height="60" rx="16" fill="${fill}" fill-opacity="${opacity}"/>`
@@ -82,6 +106,12 @@ export function medal(id, { isEarned, size = 64 }) {
     return `${open(size)}${slot}<g opacity=".35">${picture(one.isSecret ? 'lock' : one.icon, QUIET)}</g></svg>`
   }
   const { tile: fill, tint, ink } = INKS[one.tier]
+
+  if (one.tier === 'obsidian') {
+    const edge = '<rect x="3.5" y="3.5" width="57" height="57" rx="15" fill="none" stroke="url(#rim)" stroke-width="3"/>'
+
+    return `${open(size)}${OBSIDIAN}${tile(fill, tint)}${edge}${picture(one.icon, ink)}</svg>`
+  }
 
   return `${open(size)}${one.tier === 'prism' ? PRISM : ''}${tile(fill, tint)}${picture(one.icon, ink)}</svg>`
 }

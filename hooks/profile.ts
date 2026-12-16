@@ -1,7 +1,7 @@
 // The profile: what this person has done and earned, and what is drawn from
 // it. Pure; register.tsx keeps it.
 
-import { BY_ID, CATALOG, TIERS } from '../core/catalog.mjs'
+import { BY_ID, CATALOG, CATALOG_VERSION, TIERS } from '../core/catalog.mjs'
 import { closest, dateOf, goalProgress, levelOf, pointsOf, progressOf, streaksOf, valueOf } from '../core/engine.mjs'
 import type { Stats } from '../core/engine.mjs'
 import type { AchievementsNews, AchievementsCase } from '../types'
@@ -23,6 +23,8 @@ export type Profile = {
   shownOn: { date: string; count: number }
   /** What happened before this came from the transcripts. */
   scannedAt: number
+  /** The catalog the counts were last filled in for, from the transcripts. */
+  catalog?: number
   isMuted: boolean
   pace: AchievementsCase['pace']
 }
@@ -36,7 +38,7 @@ export type Past = Pick<Profile, 'stats' | 'unlocked'>
 export function fromHistory(past: Past, until: number): Profile {
   const pending: Note[] = Object.keys(past.unlocked).length > 0 ? [{ kind: 'reveal' }] : []
 
-  return { v: 1, ...past, pending, shownAt: 0, shownOn: { date: '', count: 0 }, scannedAt: until, isMuted: false, pace: 'normal' }
+  return { v: 1, ...past, pending, shownAt: 0, shownOn: { date: '', count: 0 }, scannedAt: until, catalog: CATALOG_VERSION, isMuted: false, pace: 'normal' }
 }
 
 /**

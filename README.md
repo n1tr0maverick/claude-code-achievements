@@ -1,6 +1,6 @@
 # Claude Code achievements
 
-![All 90 badges](assets/badges.png)
+![All the badges](assets/badges.png)
 
 Badges for what you do in Claude Code, a quiet level by the prompt, and a chime when you pass a milestone. The first time it runs, it credits what you'd already done.
 

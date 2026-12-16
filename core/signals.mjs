@@ -13,6 +13,9 @@ export function newContext() {
     lastPrompt: '',
     /** The folder the session was first used in: its project. */
     home: '',
+    /** When the session's first prompt came. */
+    startedAt: 0,
+    turnFiles: new Set(),
     turnTools: 0,
     turnAgents: 0,
     did: { edit: false, test: false, commit: false, push: false },
@@ -65,6 +68,9 @@ export function promptEvent(ctx, { t, text, cwd, hasImage = false, isMidTurn = f
   if (words > 2 && print === ctx.lastPrompt) add.repeat = 1
   if (hasImage) add.images = 1
   if (at.getMonth() === 0 && at.getDate() === 1) add.newYear = 1
+  if (at.getMonth() === 9 && at.getDate() === 31) add.halloween = 1
+  if (at.getMonth() === 1 && at.getDate() === 29) add.leapDay = 1
+  ctx.startedAt ||= t
 
   ctx.lastPrompt = print
   if (!isMidTurn) startTurn(ctx, t)
@@ -74,6 +80,7 @@ export function promptEvent(ctx, { t, text, cwd, hasImage = false, isMidTurn = f
 }
 
 function startTurn(ctx, t) {
+  ctx.turnFiles = new Set()
   ctx.turnTools = 0
   ctx.turnAgents = 0
   ctx.activeMs = 0
@@ -107,6 +114,7 @@ export function turnEvent(ctx, { t, isAborted }) {
   if (isAborted) add.aborts = 1
   if (!isAborted && ctx.turnTools === 42) add.fortyTwo = 1
   const max = { turnMinutes: Math.floor(ctx.activeMs / 60000) }
+  ctx.turnFiles = new Set()
   ctx.turnTools = 0
   ctx.turnAgents = 0
   ctx.activeMs = 0
@@ -143,9 +151,18 @@ export function toolEvent(ctx, { t, name, input, isOk, output = '' }) {
     const ext = /\.([a-z0-9]{1,10})$/i.exec(path)?.[1]?.toLowerCase()
     if (ext && !NOT_A_LANGUAGE.has(ext)) put.languages = [fingerprint(SAME_LANGUAGE[ext] ?? ext)]
     if (/(^|[\\/])(CLAUDE|AGENTS)\.md$/.test(path)) add.houseRules = 1
+    if (TEST_FILE.test(path)) add.testEdits = 1
+    const removed = linesRemoved(input)
+    if (removed > 0) add.linesRemoved = removed
+    if (/[\\/]\.claude[\\/](skills|commands)[\\/]/.test(path)) put.skillsMade = [fingerprint(path.replace(/[\\/][^\\/]*$/, ''))]
+    if (/[\\/]\.claude[\\/]agents[\\/][^\\/]+\.md$/.test(path)) put.agentsMade = [fingerprint(path)]
+    if (/(^|[\\/])\.claude-plugin[\\/]plugin\.json$/.test(path)) put.modsMade = [fingerprint(path)]
+    if (/(^|[\\/])settings(\.local)?\.json$/.test(path) && /"hooks"\s*:/.test(String(input?.new_string ?? input?.content ?? ''))) add.hooksMade = 1
+    ctx.turnFiles.add(path)
+    max.filesInTurn = ctx.turnFiles.size
   } else if (name === 'Bash') {
     const isBackground = input?.run_in_background === true
-    bashSignals(ctx, { t, line: String(input?.command ?? ''), isOk, isBackground, output }, add)
+    bashSignals(ctx, { t, line: String(input?.command ?? ''), isOk, isBackground, output }, add, max)
     if (isOk && isBackground) add.background = 1
   } else if (name === 'Agent' || name === 'Task') {
     ctx.turnAgents += 1
@@ -186,6 +203,17 @@ export function toolEvent(ctx, { t, name, input, isOk, output = '' }) {
   return isEmpty ? undefined : { t, add, put, max }
 }
 
+const TEST_FILE = /(^|[\\/])(tests?|specs?|__tests__)[\\/]|[._-](test|spec)\.[a-z0-9]+$|(^|[\\/])test_[^\\/]+\.py$|_test\.(go|py|rb|exs?)$/i
+
+const lineCount = text => (typeof text === 'string' && text !== '' ? text.split('\n').length : 0)
+
+/** Lines an edit took out, past those it put back. A whole new file takes none. */
+function linesRemoved(input) {
+  const edits = Array.isArray(input?.edits) ? input.edits : [input ?? {}]
+
+  return edits.reduce((sum, one) => sum + Math.max(0, lineCount(one?.old_string) - lineCount(one?.new_string)), 0)
+}
+
 const GIT = String.raw`git(?:\s+(?:-[cC]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+`
 const IS = {
   commit: new RegExp(`^${GIT}commit\\b(?!.*--(?:amend|dry-run))`),
@@ -196,6 +224,28 @@ const IS = {
   worktree: new RegExp(`^${GIT}worktree\\s+add\\b`),
   mergeRequest: new RegExp(`^${GIT}push\\b.*merge_request\\.create`),
   pr: /^(?:gh\s+pr\s+create|glab\s+mr\s+create)\b/,
+  merge: /^(?:gh\s+pr\s+merge|glab\s+mr\s+merge)\b/,
+  peerReview: /^gh\s+pr\s+review\b(?!.*\s--comment\b.*-b\s*""\s*$)/,
+  release: new RegExp(`^(?:gh\\s+release\\s+create\\b|${GIT}tag\\s+(?:(?:-a|-s|-f|--annotate|--sign|--force)\\s+)*[^-\\s]|(?:npm|pnpm|yarn)\\s+version\\s+\\S)`),
+  check: new RegExp(
+    '^(?:(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+)?(?:-\\S+\\s+)*(?:lint|typecheck|type-check|check-types|tsc)(?::\\S+)?|' +
+      'eslint|biome\\s+(?:check|lint|ci)|tsc(?=\\s|$)(?!.*--watch)|vue-tsc|ruff(?:\\s+check)?|mypy|pyright|flake8|pylint|' +
+      'cargo\\s+clippy|golangci-lint|go\\s+vet|staticcheck|rubocop|stylelint|swiftlint|shellcheck|' +
+      'prettier\\s+(?:.*\\s)?--check|black\\s+(?:.*\\s)?--check)(?=\\s|$)',
+  ),
+  build: new RegExp(
+    '^(?:(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+)?(?:-\\S+\\s+)*build(?::\\S+)?|cargo\\s+build|go\\s+build|swift\\s+build|' +
+      'xcodebuild\\b(?!.*\\b(?:test|version|list|showsdks|showBuildSettings)\\b)|(?:\\./)?gradlew?\\s+(?:assemble|build)|mvn\\b.*\\b(?:package|install)|' +
+      '(?:next|vite|astro|nuxt|turbo\\s+run)\\s+build|make(?:\\s+-j\\S*)?|docker\\s+build|dotnet\\s+build)(?=\\s|$)',
+  ),
+  migrate: new RegExp(
+    '^(?:prisma\\s+(?:migrate\\s+(?:dev|deploy)|db\\s+push)|rails\\s+db:migrate|rake\\s+db:migrate|alembic\\s+upgrade|' +
+      'knex\\s+migrate:latest|(?:python3?\\s+)?manage\\.py\\s+migrate|django-admin\\s+migrate|sequelize\\s+db:migrate|' +
+      'drizzle-kit\\s+(?:push|migrate)|supabase\\s+(?:db\\s+push|migration\\s+up)|flyway\\s+migrate|goose\\b.*\\bup|dbmate\\s+up|' +
+      'mix\\s+ecto\\.migrate|(?:npm|pnpm|yarn|bun)\\s+run\\s+(?:db:)?migrate)(?=\\s|$)',
+  ),
+  container: /^(?:docker\s+(?:build|run|compose\s+up)|docker-compose\s+up|podman\s+(?:build|run))\b/,
+  nodeModules: /^rm\s+-[a-z]*r[a-z]*\s+(?:\S*\/)?node_modules\/?(?:\s|$)/,
   test: new RegExp(
     '^(?:(?:yarn|python3?\\s+-m)\\s+)?' +
       '(?:(?:npm|pnpm|yarn|bun|deno)\\s+(?:run\\s+)?(?:-\\S+\\s+)*test(?::\\S+)?|' +
@@ -262,7 +312,18 @@ export function isTestCommand(line) {
   return commandsOf(line).some(one => IS.test.test(one))
 }
 
-function bashSignals(ctx, { t, line, isOk, isBackground, output }, add) {
+/** The most tests one run says passed, in any of the usual ways of saying it. */
+function passedIn(output) {
+  const tail = output.slice(-20000)
+  let most = 0
+  for (const found of tail.matchAll(/\b(\d[\d,]*)\s+(?:tests?\s+)?(?:passed|passing)\b|\bpass(?:ed)?:?\s+(\d[\d,]*)\b|\bTests:\s+(\d[\d,]*)\s+passed/gi)) {
+    most = Math.max(most, Number((found[1] ?? found[2] ?? found[3] ?? '0').replace(/,/g, '')))
+  }
+
+  return most
+}
+
+function bashSignals(ctx, { t, line, isOk, isBackground, output }, add, max) {
   const commands = commandsOf(line)
   const has = kind => commands.some(one => IS[kind].test(one))
 
@@ -270,6 +331,8 @@ function bashSignals(ctx, { t, line, isOk, isBackground, output }, add) {
   if (has('test') && !isBackground) {
     if (isGreen(isOk, output)) {
       add.greens = 1
+      const passed = passedIn(output)
+      if (passed > 0) max.testsInRun = passed
       ctx.did.test = true
       ctx.greenRun += 1
       if (ctx.isRed) add.comebacks = 1
@@ -296,6 +359,10 @@ function bashSignals(ctx, { t, line, isOk, isBackground, output }, add) {
     if (at.getDay() === 5 && at.getHours() >= 17) add.friday = 1
   }
   if (has('pr') || has('mergeRequest')) add.prs = 1
+  for (const [kind, metric] of [['merge', 'merges'], ['peerReview', 'peerReviews'], ['release', 'releases'], ['check', 'checks'], ['build', 'builds'], ['migrate', 'migrations'], ['container', 'containers'], ['nodeModules', 'freshStarts']]) {
+    if (has(kind)) add[metric] = 1
+  }
+  if (commits > 0 && ctx.did.edit && ctx.did.test && ctx.startedAt > 0 && t - ctx.startedAt <= 5 * 60000) add.speedrun = 1
   if (isDeploy) add.deploys = 1
   if (has('force')) add.force = 1
   if (has('rewind')) add.rewinds = 1

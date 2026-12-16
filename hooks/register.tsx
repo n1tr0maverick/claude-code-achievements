@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { BY_ID, TIERS } from '../core/catalog.mjs'
+import { BY_ID, CATALOG_VERSION, TIERS } from '../core/catalog.mjs'
 import { apply, levelOf, pointsOf, settle } from '../core/engine.mjs'
 import { isRow, newHistory } from '../core/history.mjs'
 import { medal, ring } from '../core/medals.mjs'
@@ -173,6 +173,22 @@ async function recentHistory($: EngineInterface, root: string, until: number): P
   return found.finish()
 }
 
+/**
+ * After an update brings badges for things earlier versions did not count,
+ * fills those counts in from the transcripts. What that earns is dated to
+ * when it happened and told by no chime: it is the past.
+ */
+async function catchUp($: EngineInterface) {
+  const until = await $.clock.now()
+  const past = await history($, until)
+  const saved = await change($, profile => {
+    if ((profile.catalog ?? 1) >= CATALOG_VERSION) return
+    absorb(profile, past, until)
+    profile.catalog = CATALOG_VERSION
+  })
+  if (saved !== undefined) await refresh($, saved.profile)
+}
+
 async function rescan($: EngineInterface) {
   const until = await $.clock.now()
   const past = await history($, until)
@@ -226,7 +242,10 @@ async function begin($: EngineInterface) {
       return
     }
     await refresh($, made.profile)
-    if (!made.isNew) return
+    if (!made.isNew) {
+      if ((made.profile.catalog ?? 1) < CATALOG_VERSION) await catchUp($)
+      return
+    }
     const taken = await change($, profile => takeDue(profile, now))
     if (taken !== undefined && taken.answer.length > 0) await show($, taken.profile, taken.answer)
     trouble = ''

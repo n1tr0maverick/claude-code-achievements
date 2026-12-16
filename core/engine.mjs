@@ -79,7 +79,7 @@ function enterDay(stats, date) {
 }
 
 const KINDS = GOALS.flat()
-const ROUND = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400, 500]
+const ROUND = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000]
 
 /** Learns from the week that ended and sets the next one's goals. */
 function enterWeek(stats, monday, date) {
@@ -157,7 +157,7 @@ export function valueOf(stats, metric) {
   return set ? Object.keys(set).length : (stats.n[metric] ?? 0)
 }
 
-const OPEN = CATALOG.filter(one => !one.isSecret && one.tier !== 'prism')
+const OPEN = CATALOG.filter(one => !one.isSecret && one.tier !== 'prism' && one.tier !== 'obsidian')
 
 /** Marks what the stats now earn as earned at `t`, and answers what was new. */
 export function settle(stats, unlocked, t) {

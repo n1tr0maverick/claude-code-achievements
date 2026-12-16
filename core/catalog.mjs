@@ -6,6 +6,7 @@ export const TIERS = {
   silver: { label: 'Silver', points: 25, color: '#a9b8c6', rank: 1 },
   gold: { label: 'Gold', points: 50, color: '#e6b422', rank: 2 },
   prism: { label: 'Prism', points: 100, color: '#6ad4c8', rank: 3 },
+  obsidian: { label: 'Obsidian', points: 250, color: '#d9b25b', rank: 4 },
 }
 
 export const CATEGORIES = {
@@ -17,7 +18,7 @@ export const CATEGORIES = {
   secret: 'Secret',
 }
 
-const CODE = { b: 'bronze', s: 'silver', g: 'gold', p: 'prism' }
+const CODE = { b: 'bronze', s: 'silver', g: 'gold', p: 'prism', o: 'obsidian' }
 
 const row = (category, id, tier, icon, metric, goal, name, how, hint = '') => ({
   id,
@@ -56,12 +57,37 @@ export const CATALOG = [
   row('ship', 'deploy-1', 'b', 'rocket', 'deploys', 1, 'Liftoff', 'Deploy or publish something'),
   row('ship', 'deploy-25', 's', 'rocket', 'deploys', 25, 'Frequent Flyer', 'Deploy or publish 25 times'),
   row('ship', 'deploy-100', 'g', 'rocket', 'deploys', 100, 'Space Program', 'Deploy or publish 100 times'),
+  row('ship', 'commits-10000', 'o', 'monolith', 'commits', 10000, 'Monolith', 'Make 10,000 commits'),
+  row('ship', 'pr-1000', 'o', 'branch', 'prs', 1000, 'Thousand Pulls', 'Open 1,000 pull requests'),
+  row('ship', 'merge-1', 'b', 'merge', 'merges', 1, 'Merged', 'Merge a pull request'),
+  row('ship', 'merge-50', 's', 'merge', 'merges', 50, 'Green Button', 'Merge 50 pull requests'),
+  row('ship', 'merge-500', 'g', 'merge', 'merges', 500, 'Merge Queen', 'Merge 500 pull requests'),
+  row('ship', 'release-1', 'b', 'tag', 'releases', 1, 'Tagged', 'Tag a release'),
+  row('ship', 'release-25', 's', 'tag', 'releases', 25, 'Release Train', 'Tag 25 releases'),
+  row('ship', 'release-250', 'g', 'tag', 'releases', 250, 'Semver Sommelier', 'Tag 250 releases'),
+  row('ship', 'deploy-1000', 'o', 'rocket', 'deploys', 1000, 'Continuous Delivery', 'Deploy or publish 1,000 times'),
   row('ship', 'full-send', 's', 'bolt', 'fullSend', 1, 'Full Send', 'Edit, test, commit and push in a single session'),
 
   row('quality', 'green-25', 'b', 'check', 'greens', 25, 'Test Pilot', 'Finish 25 passing test runs'),
   row('quality', 'green-150', 's', 'check', 'greens', 150, 'Regression Therapy', 'Finish 150 passing test runs'),
   row('quality', 'green-750', 'g', 'check', 'greens', 750, 'Belt and Suspenders', 'Finish 750 passing test runs'),
   row('quality', 'green-3000', 'p', 'check', 'greens', 3000, 'Unbreakable', 'Finish 3,000 passing test runs'),
+  row('quality', 'green-10000', 'o', 'check', 'greens', 10000, 'Evergreen', 'Finish 10,000 passing test runs'),
+  row('quality', 'suite-100', 'b', 'flask', 'testsInRun', 100, 'Century', 'Pass 100 tests in a single run'),
+  row('quality', 'suite-1000', 's', 'flask', 'testsInRun', 1000, 'Test Suite Deluxe', 'Pass 1,000 tests in a single run'),
+  row('quality', 'suite-10000', 'g', 'flask', 'testsInRun', 10000, 'Ten Thousand Checks', 'Pass 10,000 tests in a single run'),
+  row('quality', 'tests-written-10', 'b', 'flask', 'testEdits', 10, 'Test Author', 'Write or change tests 10 times'),
+  row('quality', 'tests-written-250', 's', 'flask', 'testEdits', 250, 'Test First', 'Write or change tests 250 times'),
+  row('quality', 'tests-written-2500', 'g', 'flask', 'testEdits', 2500, 'Spec Ops', 'Write or change tests 2,500 times'),
+  row('quality', 'checks-1', 'b', 'shield', 'checks', 1, 'Linted', 'Pass a lint or type check'),
+  row('quality', 'checks-100', 's', 'shield', 'checks', 100, 'Strict Mode', 'Pass 100 lint or type checks'),
+  row('quality', 'checks-1000', 'g', 'shield', 'checks', 1000, 'Zero Warnings', 'Pass 1,000 lint or type checks'),
+  row('quality', 'delete-1000', 's', 'trash', 'linesRemoved', 1000, 'Less Is More', 'Delete 1,000 more lines than you add back'),
+  row('quality', 'delete-25000', 'g', 'trash', 'linesRemoved', 25000, 'Marie Kondo', 'Delete 25,000 more lines than you add back'),
+  row('quality', 'delete-250000', 'o', 'trash', 'linesRemoved', 250000, 'Scorched Earth', 'Delete 250,000 more lines than you add back'),
+  row('quality', 'comeback-500', 'o', 'heart', 'comebacks', 500, 'Lazarus', 'Turn red tests green 500 times'),
+  row('quality', 'peer-1', 'b', 'eye', 'peerReviews', 1, 'Fresh Eyes', 'Review someone’s pull request'),
+  row('quality', 'peer-50', 's', 'eye', 'peerReviews', 50, 'Trusted Reviewer', 'Review 50 pull requests'),
   row('quality', 'comeback-1', 'b', 'heart', 'comebacks', 1, 'Red to Green', 'Turn a failing test run into a passing one'),
   row('quality', 'comeback-15', 's', 'heart', 'comebacks', 15, 'Comeback Kid', 'Turn red tests green 15 times'),
   row('quality', 'comeback-75', 'g', 'heart', 'comebacks', 75, 'Phoenix', 'Turn red tests green 75 times'),
@@ -87,10 +113,24 @@ export const CATALOG = [
   row('reach', 'worktree-1', 's', 'fork', 'worktrees', 1, 'Parallel Universe', 'Work in a git worktree'),
   row('reach', 'schedule-1', 's', 'clock', 'schedules', 1, 'Set and Forget', 'Schedule Claude to run later'),
   row('reach', 'schedule-10', 's', 'clock', 'schedules', 10, 'Clockwork', 'Schedule Claude to run later 10 times'),
+  row('reach', 'build-1', 'b', 'crane', 'builds', 1, 'It Builds', 'Finish a build'),
+  row('reach', 'build-1000', 's', 'crane', 'builds', 1000, 'Factory Floor', 'Finish 1,000 builds'),
+  row('reach', 'migrate-1', 'b', 'database', 'migrations', 1, 'Schema Shift', 'Run a database migration'),
+  row('reach', 'migrate-50', 's', 'database', 'migrations', 50, 'Data Architect', 'Run 50 database migrations'),
+  row('reach', 'container-1', 'b', 'box', 'containers', 1, 'Containerized', 'Build or start a container'),
+  row('reach', 'blast-25', 's', 'wave', 'filesInTurn', 25, 'Blast Radius', 'Change 25 files in one turn'),
+  row('reach', 'blast-100', 'g', 'wave', 'filesInTurn', 100, 'Tectonic Shift', 'Change 100 files in one turn'),
+  row('reach', 'skill-made-1', 's', 'wrench', 'skillsMade', 1, 'Toolsmith', 'Write a skill or command of your own'),
+  row('reach', 'skill-made-10', 'g', 'wrench', 'skillsMade', 10, 'Workshop', 'Write 10 skills or commands of your own'),
+  row('reach', 'agent-made-1', 's', 'agent', 'agentsMade', 1, 'Recruiter', 'Define a subagent of your own'),
+  row('reach', 'hook-made-1', 's', 'hook', 'hooksMade', 1, 'Hooked', 'Add a hook to your settings'),
+  row('reach', 'mod-made-1', 'g', 'puzzle', 'modsMade', 1, 'Modder', 'Make a Claude Code plugin'),
   row('reach', 'languages-5', 'b', 'globe', 'languages', 5, 'Polyglot', 'Edit 5 different file types'),
   row('reach', 'languages-20', 'g', 'globe', 'languages', 20, 'Tower of Babel', 'Edit 20 different file types'),
+  row('reach', 'languages-40', 'p', 'globe', 'languages', 40, 'Rosetta Stone', 'Edit 40 different file types'),
   row('reach', 'projects-3', 'b', 'map', 'projects', 3, 'Side Quest', 'Work in 3 different projects'),
   row('reach', 'projects-15', 's', 'map', 'projects', 15, 'Open World', 'Work in 15 different projects'),
+  row('reach', 'projects-50', 'g', 'map', 'projects', 50, 'Cartographer', 'Work in 50 different projects'),
 
   row('habit', 'prompts-100', 'b', 'prompt', 'prompts', 100, 'Warmed Up', 'Send 100 prompts'),
   row('habit', 'prompts-1000', 's', 'prompt', 'prompts', 1000, 'A Thousand Asks', 'Send 1,000 prompts'),
@@ -98,17 +138,22 @@ export const CATALOG = [
   row('habit', 'prompts-10000', 'p', 'prompt', 'prompts', 10000, 'Finishing Each Other’s Sentences', 'Send 10,000 prompts'),
   row('habit', 'edits-250', 'b', 'pencil', 'edits', 250, 'Red Pen', 'Have Claude edit files 250 times'),
   row('habit', 'edits-2500', 's', 'pencil', 'edits', 2500, 'Rewrite Artist', 'Have Claude edit files 2,500 times'),
+  row('habit', 'prompts-50000', 'o', 'prompt', 'prompts', 50000, 'Mind Meld', 'Send 50,000 prompts'),
   row('habit', 'edits-15000', 'g', 'ship', 'edits', 15000, 'Ship of Theseus', 'Have Claude edit files 15,000 times'),
+  row('habit', 'edits-50000', 'o', 'ship', 'edits', 50000, 'Every Plank Twice', 'Have Claude edit files 50,000 times'),
   row('habit', 'days-7', 'b', 'calendar', 'days', 7, 'Regular', 'Use Claude Code on 7 days'),
   row('habit', 'days-30', 's', 'calendar', 'days', 30, 'Part of the Furniture', 'Use Claude Code on 30 days'),
   row('habit', 'days-100', 'g', 'calendar', 'days', 100, 'Hundred Days', 'Use Claude Code on 100 days'),
   row('habit', 'days-365', 'p', 'calendar', 'days', 365, 'Around the Sun', 'Use Claude Code on 365 days'),
+  row('habit', 'days-1000', 'o', 'infinity', 'days', 1000, 'Thousand Days', 'Use Claude Code on 1,000 days'),
   row('habit', 'streak-5', 'b', 'chain', 'bestStreak', 5, 'Full Week', 'Show up 5 weekdays in a row. Weekends never break it'),
   row('habit', 'streak-20', 's', 'chain', 'bestStreak', 20, 'Month at the Bench', 'Show up 20 weekdays in a row'),
   row('habit', 'streak-60', 'g', 'chain', 'bestStreak', 60, 'Season Ticket', 'Show up 60 weekdays in a row'),
+  row('habit', 'streak-250', 'o', 'chain', 'bestStreak', 250, 'Unbroken', 'Show up 250 weekdays in a row'),
   row('habit', 'week-1', 'b', 'target', 'perfectWeeks', 1, 'Perfect Week', 'Finish all 3 weekly goals'),
   row('habit', 'week-10', 's', 'target', 'perfectWeeks', 10, 'Clean Sweep', 'Finish all 3 weekly goals in 10 different weeks'),
   row('habit', 'week-40', 'g', 'target', 'perfectWeeks', 40, 'Metronome', 'Finish all 3 weekly goals in 40 different weeks'),
+  row('habit', 'week-100', 'o', 'target', 'perfectWeeks', 100, 'Atomic Clock', 'Finish all 3 weekly goals in 100 different weeks'),
   row('habit', 'full-set', 'p', 'crown', 'fullSet', 1, 'The Full Set', 'Earn every bronze, silver and gold that isn’t secret'),
 
   row('secret', 'night', 'b', 'moon', 'night', 1, 'Night Shift', 'Send a prompt between 2 and 4 in the morning', 'The compiler never sleeps either'),
@@ -127,8 +172,15 @@ export const CATALOG = [
   row('secret', 'weekend', 'b', 'tent', 'weekends', 1, 'What Weekend?', 'Use Claude Code on a Saturday and the Sunday after', 'Two days, zero days off'),
   row('secret', 'return', 'b', 'door', 'returns', 1, 'We Meet Again', 'Come back after two weeks away', 'Absence makes the diff grow longer'),
   row('secret', 'new-year', 's', 'firework', 'newYear', 1, 'New Year, New Branch', 'Send a prompt on January 1', 'A date to remember'),
+  row('secret', 'fresh-start', 'b', 'broom', 'freshStarts', 1, 'Turn It Off and On Again', 'Delete node_modules', 'The oldest fix in the book'),
+  row('secret', 'speedrun', 's', 'stopwatch', 'speedrun', 1, 'Speedrun', 'Edit, test and commit within five minutes of starting', 'Any% no glitches'),
+  row('secret', 'halloween', 's', 'pumpkin', 'halloween', 1, 'Haunted Codebase', 'Send a prompt on October 31', 'Something lurks in the legacy code'),
+  row('secret', 'leap-day', 'g', 'frog', 'leapDay', 1, 'Leap of Faith', 'Send a prompt on February 29', 'Only comes around every four years'),
   row('secret', 'pi-day', 's', 'pie', 'piDay', 1, 'Irrational Commit', 'Commit on March 14', 'It goes on and on'),
 ]
+
+/** Raised when badges are added that count what earlier versions did not. */
+export const CATALOG_VERSION = 2
 
 export const BY_ID = Object.fromEntries(CATALOG.map(one => [one.id, one]))
 
@@ -145,12 +197,15 @@ export const GOALS = [
     { metric: 'commits', min: 3, max: 100, text: n => many(n, 'Make a commit', 'Make # commits') },
     { metric: 'greens', min: 3, max: 150, text: n => many(n, 'Finish a passing test run', 'Finish # passing test runs') },
     { metric: 'prs', min: 1, max: 20, text: n => many(n, 'Open a pull request', 'Open # pull requests') },
+    { metric: 'testEdits', min: 2, max: 60, text: n => many(n, 'Write or change a test', 'Write or change tests # times') },
+    { metric: 'merges', min: 1, max: 20, text: n => many(n, 'Merge a pull request', 'Merge # pull requests') },
     { metric: 'edits', min: 5, max: 500, text: n => many(n, 'Have Claude make an edit', 'Have Claude make # edits'), isOpenToAll: true },
   ],
   [
     { metric: 'days', min: 3, max: 5, text: n => many(n, 'Show up one day', 'Show up on # days'), isOpenToAll: true },
     { metric: 'comebacks', min: 1, max: 30, text: n => many(n, 'Turn a red test run green', 'Turn red tests green # times') },
     { metric: 'images', min: 1, max: 1, text: () => 'Put an image in a prompt', isOpenToAll: true },
+    { metric: 'checks', min: 2, max: 60, text: n => many(n, 'Pass a lint or type check', 'Pass # lint or type checks') },
     { metric: 'houseRules', min: 1, max: 1, text: () => 'Add something to a CLAUDE.md', isOpenToAll: true },
   ],
   [
@@ -158,6 +213,8 @@ export const GOALS = [
     { metric: 'reviews', min: 1, max: 2, text: n => many(n, 'Run a review on your work', 'Run # reviews on your work'), isOpenToAll: true },
     { metric: 'skills', min: 1, max: 1, text: () => 'Use a skill you haven’t tried', isOpenToAll: true },
     { metric: 'fullSend', min: 1, max: 1, text: () => 'Edit, test, commit and push in one session' },
+    { metric: 'linesRemoved', min: 50, max: 2000, text: n => `Delete ${n.toLocaleString('en-US')} more lines than you add`, isOpenToAll: true },
+    { metric: 'peerReviews', min: 1, max: 10, text: n => many(n, 'Review a pull request', 'Review # pull requests') },
     { metric: 'worktrees', min: 1, max: 3, text: n => many(n, 'Work in a git worktree', 'Use a git worktree # times') },
   ],
 ]

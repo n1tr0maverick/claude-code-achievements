@@ -153,6 +153,61 @@ describe('what a prompt says of a project and a turn', () => {
   })
 })
 
+describe('the newer counts', () => {
+  test('merges, reviews, releases, checks, builds, migrations and containers', () => {
+    expect(bash('gh pr merge 12 --squash').merges).toBe(1)
+    expect(bash('gh pr review 3 --approve').peerReviews).toBe(1)
+    expect(bash('git tag v1.2.0').releases).toBe(1)
+    expect(bash('git tag -l').releases).toBeUndefined()
+    expect(bash('git tag -n m5').releases).toBeUndefined()
+    expect(bash('git tag -a v2.0.0 -m "Two"').releases).toBe(1)
+    expect(bash('npx tsc --noEmit').checks).toBe(1)
+    expect(bash('tsc --watch').checks).toBeUndefined()
+    expect(bash('npm run lint', { isOk: false }).checks).toBeUndefined()
+    expect(bash('cargo build --release').builds).toBe(1)
+    expect(bash('xcodebuild -version').builds).toBeUndefined()
+    expect(bash('python manage.py migrate').migrations).toBe(1)
+    expect(bash('docker compose up -d').containers).toBe(1)
+    expect(bash('rm -rf node_modules && npm ci').freshStarts).toBe(1)
+  })
+
+  test('the most tests one run passed', () => {
+    const most = (output: string) => toolEvent(newContext(), { t: 1, name: 'Bash', input: { command: 'npm test' }, isOk: true, output })?.max
+    expect(most('Tests: 1,234 passed, 1,234 total')).toEqual({ testsInRun: 1234 })
+    expect(most('ℹ pass 87\nℹ fail 0')).toEqual({ testsInRun: 87 })
+    expect(most('ok')).toEqual({})
+  })
+
+  test('tests written, lines deleted, and files touched in one turn', () => {
+    const ctx = newContext()
+    promptEvent(ctx, { t: 1, text: 'tidy up' })
+    const edit = (file_path: string, old_string = 'a', new_string = 'a') =>
+      toolEvent(ctx, { t: 2, name: 'Edit', input: { file_path, old_string, new_string }, isOk: true })
+    expect(edit('/w/src/login.test.ts')?.add?.testEdits).toBe(1)
+    expect(edit('/w/tests/test_login.py')?.add?.testEdits).toBe(1)
+    expect(edit('/w/src/login.ts')?.add?.testEdits).toBeUndefined()
+    expect(edit('/w/src/a.ts', 'a\nb\nc', 'a')?.add?.linesRemoved).toBe(2)
+    expect(edit('/w/src/b.ts', 'a', 'a\nb')?.add?.linesRemoved).toBeUndefined()
+    expect(edit('/w/src/c.ts')?.max).toEqual({ filesInTurn: 6 })
+  })
+
+  test('skills, agents, hooks and mods of your own', () => {
+    const write = (file_path: string, content = '') => toolEvent(newContext(), { t: 1, name: 'Write', input: { file_path, content }, isOk: true })
+    expect(write('/w/.claude/skills/deploy/SKILL.md')?.put?.skillsMade?.length).toBe(1)
+    expect(write('/h/.claude/agents/reviewer.md')?.put?.agentsMade?.length).toBe(1)
+    expect(write('/h/.claude/settings.json', '{ "hooks": {} }')?.add?.hooksMade).toBe(1)
+    expect(write('/w/mod/.claude-plugin/plugin.json')?.put?.modsMade?.length).toBe(1)
+  })
+
+  test('a commit inside five minutes of starting, after an edit and a green test', () => {
+    const ctx = newContext()
+    promptEvent(ctx, { t: at(9, 8, 10), text: 'quick fix' })
+    toolEvent(ctx, { t: at(9, 8, 10, 1), name: 'Edit', input: { file_path: '/w/a.ts' }, isOk: true })
+    bash('npm test', { ctx, t: at(9, 8, 10, 2) })
+    expect(bash('git commit -m x', { ctx, t: at(9, 8, 10, 4) }).speedrun).toBe(1)
+  })
+})
+
 describe('days and streaks', () => {
   test('a day counted late still joins its streak', () => {
     const stats = newStats()

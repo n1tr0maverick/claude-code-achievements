@@ -109,6 +109,13 @@ save('prism', 3.1, 1, out => {
   ;[28, 31, 24, 36].forEach((step, i) => strike(out, { at: 1.05 + i * 0.11, note: D + step, gain: 0.13, ring: 0.8, bright: 0.3 }))
   pad(out, { at: 0.4, notes: [D - 24, D - 12, D - 5, D + 4], gain: 0.08, length: 2.6 })
 })
+// Lower and slower than prism: a gong under the bells, for the rarest of all.
+save('obsidian', 4.2, 1, out => {
+  ;[-24, -17, -12].forEach((step, i) => strike(out, { at: i * 0.02, note: D + step, gain: 0.55, ring: 2.6, bright: 0.25 }))
+  ;[-12, -5, 0, 4, 7, 12, 16, 19, 24].forEach((step, i) => strike(out, { at: 0.35 + i * 0.075, note: D + step, gain: 0.45 + i * 0.05, ring: 1.4, bright: 0.6 }))
+  ;[0, 7, 12, 16, 24].forEach(step => strike(out, { at: 1.1, note: D + step, gain: 0.45, ring: 2.2, bright: 0.45 }))
+  pad(out, { at: 0.5, notes: [D - 29, D - 24, D - 17, D - 12, D - 8], gain: 0.07, length: 3.5 })
+})
 // The history reveal: a handful of medals tipped out, then the chord.
 save('reveal', 3.3, 1, out => {
   const tray = [0, 7, 4, 12, 9, 16, 12, 19, 16, 24, 19, 28]

@@ -64,6 +64,7 @@ export function home({ site, repo, face }) {
   #label { display: inline-flex; align-items: center; gap: 8px; color: var(--quiet); white-space: nowrap }
   #label svg { display: block }
 
+  .shots { display: grid; gap: 40px }
   figure { margin: 0 }
   figure img { display: block; width: 100%; height: auto; border-radius: 12px }
   figcaption { margin-top: 12px; font-size: 15px; color: var(--quiet) }
@@ -97,7 +98,10 @@ export function home({ site, repo, face }) {
 
   <div class="prompt"><button type="button" id="try">Pass a milestone</button><span id="label" role="status"></span></div>
 
-  <figure><img src="terminal.png" width="1600" height="1010" alt="Claude Code in a terminal, with the trophy case open beside the chat and a win shown under the prompt"><figcaption>In the terminal</figcaption></figure>
+  <div class="shots">
+    <figure><img src="terminal.png" width="1600" height="1010" alt="Claude Code in a terminal, with the trophy case open beside the chat and a win shown under the prompt"><figcaption>In the terminal</figcaption></figure>
+    <figure><img src="desktop.png" width="1156" height="72" alt="The prompt footer of the Claude desktop app, with the label Achievements: Level 11"><figcaption>On the desktop</figcaption></figure>
+  </div>
 
   <section aria-label="Badges">
     <div class="wall" id="wall">${wall}</div>

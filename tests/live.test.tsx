@@ -3,6 +3,7 @@ import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { newStats } from '../core/engine.mjs'
+import { profile } from './old-profile'
 
 const NOON = new Date(2026, 8, 7, 12).getTime()
 const MINUTE = 60_000
@@ -183,6 +184,24 @@ describe('when things go wrong', () => {
 })
 
 describe('the past', () => {
+  test('an update that counts new things fills them in from the past, quietly', async ($, on) => {
+    const found = past()
+    found.stats.n = { ...found.stats.n, merges: 30, checks: 120 }
+    found.unlocked = { ...found.unlocked, 'merge-1': NOON - 5 * 86400000 }
+    const { seen, clock } = world(on, { past: found, store: { profile } })
+    await start($)
+    await clock.settle()
+    expect(seen.scans).toBe(1)
+    expect(seen.sounds).toEqual([])
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    await ui.press({ key: 'badge-merge-1' })
+    expect(await ui.find({ type: 'Text', text: /Merge a pull request\. Sep 2, 2026/ })).toBeDefined()
+    await ui.unmount()
+    await start($)
+    await clock.settle()
+    expect(seen.scans).toBe(1)
+  })
+
   test('a rescan adds what was missed and finishes no goal by it', async ($, on) => {
     const found = past()
     const { clock } = world(on, { past: found })
@@ -209,7 +228,9 @@ describe('the past', () => {
     stats.day = '2026-09-02'
     stats.firstAt = NOON - 9 * 86400000
 
-    return { stats, unlocked: { 'first-prompt': stats.firstAt, 'commits-50': NOON - 86400000 } }
+    const unlocked: Record<string, number> = { 'first-prompt': stats.firstAt, 'commits-50': NOON - 86400000 }
+
+    return { stats, unlocked }
   }
 
   test('is revealed once, on the first start', async ($, on) => {
@@ -272,7 +293,7 @@ describe('the past', () => {
     expect(seen.ran.filter(argv => argv[0] !== 'node').length).toBe(3)
     for (const link of opened) {
       expect(link.host + link.pathname).toBe('x.com/intent/post')
-      expect(link.searchParams.get('text')).toContain('2 of 90 achievements, 64 commits')
+      expect(link.searchParams.get('text')).toMatch(/2 of \d+ achievements, 64 commits/)
       expect((link.searchParams.get('text') ?? '').length < 250).toBe(true)
       expect(link.searchParams.get('url')).toBe('https://n1tr0maverick.github.io/claude-code-achievements/level/2/')
     }
