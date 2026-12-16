@@ -12,7 +12,7 @@ This mod never calls home. It has no server, no account, no analytics and no tel
 
 - **It reads** the Claude Code transcripts already on your computer, to count things like commits and passing test runs.
 - **It keeps** counts and dates, in `~/.claude`. Projects, skills, MCP servers and file types are kept only as one-way fingerprints, so each is counted once. Your prompts, code, commands and file paths are never saved.
-- **It shares** only when you press Share on X. That opens X in your browser with your level, badge count and up to three totals, such as commits, filled in. Nothing is posted until you press Post.
+- **It shares** only when you press Share on X. That opens X in your browser with your level, badge count and up to three totals, such as commits, filled in. Nothing is posted until you press Post. The picture comes from a page on GitHub that knows the level and nothing else about you.
 
 You can check: this searches the code for anything that could reach the network, and finds nothing.
 
@@ -26,14 +26,14 @@ grep -rnE "http\.|fetch\(|WebSocket|XMLHttpRequest|sendBeacon" core hooks
 - **One small label** at the right of the prompt's footer: your level, or what you just won until your next prompt. Click it on the desktop to open the case.
 - **Three weekly goals**, each about three quarters of your usual week. New ones come every Monday.
 - **A trophy case**: type `/achievements`.
-- **Share on X**: one press writes the post and makes a picture card with your level, best badges and totals. On a Mac the card is copied for you, so you paste it into the post. Elsewhere your trophy page opens, with a button that does the same.
+- **Share on X**: one press opens X with the post written and a picture of your level on it.
 - **A trophy page** with a picture card to save or paste: type `/achievements share`.
 
 | Command | What it does |
 | --- | --- |
 | `/achievements` | Opens the trophy case |
 | `/achievements share` | Opens your trophy page in the browser, and prints a version to paste |
-| `/achievements x` | Opens X with a post about where you are, and your card ready to paste |
+| `/achievements x` | Opens X with a post about where you are, picture included |
 | `/achievements mute`, `unmute` | Turns the chimes off or on |
 | `/achievements pace calm` | Waits at least an hour between wins. `normal` waits ten minutes, `lively` doesn't wait |
 | `/achievements rescan` | Looks through your transcripts again for anything missed |
@@ -74,6 +74,7 @@ Needs Claude Code 2.1.345 or newer. Where there is no prompt footer, a win shows
 - `core/medals.mjs` draws the badges.
 - `core/signals.mjs` decides what counts as a commit, a passing test run and so on.
 - `tools/make-sounds.mjs` writes the chimes.
+- `tools/make-pages.mjs` writes `docs/`, the page and picture for each level.
 
 Run the tests with `claude plugin test .`
 

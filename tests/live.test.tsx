@@ -268,30 +268,21 @@ describe('the past', () => {
       await ui.unmount()
     }
     await $.command.run({ command: 'achievements', args: 'x' } as never)
-    // The picture is on the clipboard before X is in front.
-    expect(seen.ran.map(argv => argv[0]).filter(name => name !== 'node')).toEqual(['sips', 'osascript', 'open', 'sips', 'osascript', 'open', 'sips', 'osascript', 'open'])
-    expect(seen.files['/home/me/.claude/achievements/card.svg']).toContain('width=\\"2400\\"')
     const opened = seen.ran.filter(argv => argv[0] === 'open').map(argv => new URL(argv[1] ?? ''))
     expect(opened.length).toBe(3)
+    // Nothing stands between the press and X: no picture is drawn, nothing is copied.
+    expect(seen.ran.filter(argv => argv[0] !== 'node').length).toBe(3)
     for (const link of opened) {
       expect(link.host + link.pathname).toBe('x.com/intent/post')
       expect(link.searchParams.get('text')).toContain('2 of 90 achievements, 64 commits')
       expect((link.searchParams.get('text') ?? '').length < 250).toBe(true)
+      expect(link.searchParams.get('url')).toBe('https://n1tr0maverick.github.io/claude-code-achievements/level/2/')
     }
     // A phone opens the address itself, not on the machine Claude runs on.
     const phone = await $.ui.mount({ ...PANE, surface: 'mobile' })
     expect(await phone.find({ type: 'Button', key: 'post' } as never)).toBeUndefined()
     expect(await phone.find({ type: 'Link' } as never)).toBeDefined()
     await phone.unmount()
-  })
-
-  test('where the system draws no picture, the trophy page does it', async ($, on) => {
-    const { seen, clock } = world(on, { past: past(), system: 'Linux' })
-    await start($)
-    await clock.settle()
-    const said = await $.command.run({ command: 'achievements', args: 'x' } as never)
-    expect(JSON.stringify(said)).toContain('Press Share on X there')
-    expect(seen.ran.at(-1)).toEqual(['xdg-open', '/home/me/.claude/achievements/trophies.html'])
   })
 
   test('no prompt, path or command is ever written down', async ($, on) => {

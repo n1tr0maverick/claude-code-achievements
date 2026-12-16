@@ -5,10 +5,10 @@ import { BY_ID, TIERS } from '../core/catalog.mjs'
 import { apply, levelOf, pointsOf, settle } from '../core/engine.mjs'
 import { isRow, newHistory } from '../core/history.mjs'
 import { medal, ring } from '../core/medals.mjs'
-import { postLink, shareCard, sharePage, shareText } from '../core/share.mjs'
+import { postLink, sharePage, shareText } from '../core/share.mjs'
 import { commandEvent, newContext, promptEvent, toolEvent, turnEvent } from '../core/signals.mjs'
 import type { Event } from '../core/signals.mjs'
-import type { AchievementsCase, AchievementsNews } from '../types'
+import type { AchievementsNews } from '../types'
 import { drawList, drawWall } from './case'
 import type { Table } from './case'
 import { absorb, caseOf, fromHistory, isProfile, newsOf, takeDue } from './profile'
@@ -312,49 +312,18 @@ async function share($: EngineInterface) {
   return { said: isOpen ? 'Your trophy page is open in the browser.' : `Your trophy page: ${path}`, text: shareText(held) }
 }
 
-const COPY_PICTURE = 'on run argv\nset the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)\nend run'
-
-/** Puts the card on the clipboard as a picture, where the system can draw one: macOS. */
-async function copyCard($: EngineInterface, held: AchievementsCase) {
-  const { sysname } = await $.session.machine()
-  if (sysname !== 'Darwin') return false
-  const card = `${await homeOf($)}/achievements/card`
-  try {
-    await $.fs.write(`${card}.svg`, shareCard(held, true))
-    // `sips` says it went well when it did not: with the last picture gone,
-    // a failure leaves nothing to copy, not an old card.
-    await $.fs.remove(`${card}.png`).catch(() => undefined)
-    await $.process.run(['sips', '-s', 'format', 'png', `${card}.svg`, '--out', `${card}.png`], { timeoutMs: 20_000 })
-    const copied = await $.process.run(['osascript', '-e', COPY_PICTURE, `${card}.png`], { timeoutMs: 10_000 })
-
-    return copied.exitCode === 0
-  } catch {
-    return false
-  }
-}
-
-/**
- * Opens X with a post written and the card ready to paste, since a link to X
- * can carry words but no picture. The person posts it, or not.
- */
+/** Opens X with a post written. Its link brings the level's picture with it. */
 async function post($: EngineInterface) {
   const profile = await load($)
   if (profile === undefined) return NOT_YET
-  const held = caseOf(profile)
-  if (!(await copyCard($, held))) {
-    // The trophy page draws and copies the card in any browser.
-    const { said } = await share($)
+  const link = postLink(caseOf(profile))
 
-    return `${said} Press Share on X there: it copies your card for the post.`
-  }
-  const link = postLink(held)
-
-  return (await openOutside($, link)) ? 'Your post is ready on X, and your card is copied. Paste it in with ⌘V.' : `Your card is copied. Share it on X: ${link}`
+  return (await openOutside($, link)) ? 'Your post is ready on X.' : `Share on X: ${link}`
 }
 
 async function pressPost($: EngineInterface) {
   try {
-    $.ui.toast(await post($), { timeoutMs: 10_000 })
+    $.ui.toast(await post($))
   } catch {
     $.ui.toast('Couldn’t open X.')
   }

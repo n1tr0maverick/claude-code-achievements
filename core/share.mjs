@@ -43,7 +43,9 @@ export function shareText(held) {
   ].join('\n')
 }
 
-const HOME = 'https://github.com/n1tr0maverick/claude-code-achievements'
+const SITE = 'https://n1tr0maverick.github.io/claude-code-achievements'
+/** How many levels have a page of their own; past the last, the last one's. */
+export const PAGES = 30
 
 /** What a post on X says, short enough for one post with the link beside it. */
 export function postText(held) {
@@ -52,9 +54,14 @@ export function postText(held) {
   return `I’m level ${held.level.level} (${held.level.title}) in Claude Code: ${told.join(', ')}. What level are you?`
 }
 
-/** Opens X with the post written. Nothing is posted until the person posts it. */
+/**
+ * Opens X with the post written. Nothing is posted until the person posts it.
+ * The page linked knows the level and nothing more; X shows its picture.
+ */
 export function postLink(held) {
-  return `https://x.com/intent/post?text=${encodeURIComponent(postText(held))}&url=${encodeURIComponent(HOME)}`
+  const page = `${SITE}/level/${Math.min(held.level.level, PAGES)}/`
+
+  return `https://x.com/intent/post?text=${encodeURIComponent(postText(held))}&url=${encodeURIComponent(page)}`
 }
 
 /** The finest eight: best metal first, then one of each engraving, then newest. */
@@ -77,8 +84,8 @@ const QUIET = '#9c9a93'
 const FACE = "'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Helvetica, Arial, sans-serif"
 const PLAIN = FACE
 
-/** The picture card, 1200 by 630. Sized, it is a file of its own at twice that. */
-export function shareCard(held, isSized = false) {
+/** The picture card, 1200 by 630. */
+export function shareCard(held) {
   const wells = showcase(held).map((one, i) => {
     const x = 560 + (i % 4) * 152
     const y = 134 + Math.floor(i / 4) * 214
@@ -97,7 +104,7 @@ export function shareCard(held, isSized = false) {
   )
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" id="card"${isSized ? ' width="2400" height="1260"' : ''} viewBox="0 0 1200 630" role="img" aria-label="Level ${held.level.level}, ${escape(held.level.title)}. ${held.earned} of ${held.total} achievements.">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" id="card" viewBox="0 0 1200 630" role="img" aria-label="Level ${held.level.level}, ${escape(held.level.title)}. ${held.earned} of ${held.total} achievements.">` +
     `<rect width="1200" height="630" fill="${GROUND}"/>` +
     `<text x="72" y="112" font-size="24" font-weight="600" fill="${QUIET}" font-family="${FACE}">Claude Code</text>` +
     `<text x="64" y="288" font-size="190" font-weight="600" letter-spacing="-6" fill="${INK}" font-family="${FACE}">${held.level.level}</text>` +
@@ -148,11 +155,10 @@ export function sharePage(held) {
   main { max-width: 1160px; margin: 0 auto; padding: 40px 24px 72px }
   #card { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #ffffff14 }
   .acts { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 56px }
-  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid #ffffff2e; background: none; color: var(--ink); cursor: pointer }
-  button.main { background: var(--ink); color: var(--ground); border-color: var(--ink) }
-  .acts span { align-self: center; color: var(--quiet); font-size: 14px }
-  button:hover { filter: brightness(1.12) }
-  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
+  button, .acts a { font: inherit; text-decoration: none; padding: 8px 16px; border-radius: 8px; border: 1px solid #ffffff2e; background: none; color: var(--ink); cursor: pointer }
+  .acts .main { background: var(--ink); color: var(--ground); border-color: var(--ink) }
+  button:hover, .acts a:hover { filter: brightness(1.12) }
+  button:focus-visible, .acts a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
   section { margin-top: 48px }
   section > header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #ffffff1a; padding-bottom: 8px }
   h2 { font: 600 20px ${FACE}; margin: 0; color: var(--ink) }
@@ -170,12 +176,11 @@ export function sharePage(held) {
 </style>
 <main>
   ${shareCard(held)}
-  <div class="acts"><button class="main" id="post">Share on X</button><button id="save">Save as picture</button><button id="copy">Copy as text</button><span id="told" role="status"></span></div>
+  <div class="acts"><a class="main" href="${escape(postLink(held))}" target="_blank" rel="noopener">Share on X</a><button id="save">Save as picture</button><button id="copy">Copy as text</button></div>
   ${trays.join('\n  ')}
 </main>
 <script>
   const text = ${JSON.stringify(shareText(held)).replace(/</g, '\\u003c')}
-  const post = ${JSON.stringify(postLink(held)).replace(/</g, '\\u003c')}
   const say = (button, words) => {
     const was = button.textContent
     button.textContent = words
@@ -202,18 +207,6 @@ export function sharePage(held) {
     } catch {
       say(button, 'Could not save')
     }
-  }
-  // X takes words in a link but no picture, so the picture goes by the clipboard.
-  // It is copied first: once X is in front, this page may no longer write to it.
-  document.getElementById('post').onclick = async () => {
-    const told = document.getElementById('told')
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': drawn() })])
-      told.textContent = 'Your card is copied. Paste it into the post.'
-    } catch {
-      told.textContent = 'To add your card, save it as a picture first.'
-    }
-    window.open(post, '_blank', 'noopener,width=620,height=680')
   }
   document.getElementById('copy').onclick = async event => {
     const button = event.currentTarget
