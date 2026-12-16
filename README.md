@@ -4,6 +4,8 @@
 
 Track your Claude Code achievements, and share where you are with friends.
 
+**[See all the badges and hear the chimes](https://n1tr0maverick.github.io/claude-code-achievements/)**
+
 A quiet label by the prompt shows your level. Pass a milestone and it briefly says what you won, with a chime. Your past counts too: the first time it runs, it credits what you had already earned, dated to the day you earned it.
 
 ## Everything stays on your device
@@ -74,7 +76,7 @@ Needs Claude Code 2.1.345 or newer. Where there is no prompt footer, a win shows
 - `core/medals.mjs` draws the badges.
 - `core/signals.mjs` decides what counts as a commit, a passing test run and so on.
 - `tools/make-sounds.mjs` writes the chimes.
-- `tools/make-pages.mjs` writes `docs/`, the page and picture for each level.
+- `tools/make-pages.mjs` writes the website in `docs/`: the front page in `tools/home.mjs`, and a page and picture for each level.
 
 Run the tests with `claude plugin test .`
 

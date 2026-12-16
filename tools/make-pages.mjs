@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Writes docs/: a page and a picture for each level, served by GitHub Pages.
+// Writes docs/, which GitHub Pages serves: the front page, and a page and a
+// picture for each level.
 // A post on X links to one, and X shows its picture. Run on a Mac, whose `sips`
 // draws the pictures: node tools/make-pages.mjs
 
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { levelOf } from '../core/engine.mjs'
 import { medal } from '../core/medals.mjs'
 import { PAGES } from '../core/share.mjs'
+import { home, homeCard } from './home.mjs'
 
 const SITE = 'https://n1tr0maverick.github.io/claude-code-achievements'
 const REPO = 'https://github.com/n1tr0maverick/claude-code-achievements'
@@ -68,7 +70,7 @@ function page({ title, about, picture, address }) {
   a { color: #f2f0ea }
 </style>
 <img src="${picture}" width="1200" height="630" alt="${title}">
-<p>${about} Earn yours with <a href="${REPO}">Claude Code achievements</a>. It runs on your own device and never calls home.</p>
+<p>${about} <a href="${SITE}/">Find out</a>. It runs on your own device and never calls home.</p>
 </html>
 `
 }
@@ -76,10 +78,15 @@ function page({ title, about, picture, address }) {
 fs.rmSync(docs, { recursive: true, force: true })
 fs.mkdirSync(path.join(docs, 'card'), { recursive: true })
 fs.writeFileSync(path.join(docs, '.nojekyll'), '')
+
+function draw(name, source) {
+  const drawn = path.join(work, `${name}.svg`)
+  fs.writeFileSync(drawn, source)
+  execFileSync('sips', ['-s', 'format', 'png', drawn, '--out', path.join(docs, 'card', `${name}.png`)], { stdio: 'ignore' })
+}
+
 for (let level = 1; level <= PAGES; level++) {
-  const drawn = path.join(work, `${level}.svg`)
-  fs.writeFileSync(drawn, card(level))
-  execFileSync('sips', ['-s', 'format', 'png', drawn, '--out', path.join(docs, 'card', `${level}.png`)], { stdio: 'ignore' })
+  draw(level, card(level))
   fs.mkdirSync(path.join(docs, 'level', String(level)), { recursive: true })
   fs.writeFileSync(
     path.join(docs, 'level', String(level), 'index.html'),
@@ -91,5 +98,12 @@ for (let level = 1; level <= PAGES; level++) {
     }),
   )
 }
-fs.copyFileSync(path.join(docs, 'level', '11', 'index.html'), path.join(docs, 'index.html'))
+
+draw('home', homeCard({ face: FACE }))
+fs.writeFileSync(path.join(docs, 'index.html'), home({ site: SITE, repo: REPO, face: FACE }))
+fs.mkdirSync(path.join(docs, 'sound'))
+for (const tier of ['bronze', 'silver', 'gold', 'prism']) {
+  fs.copyFileSync(new URL(`../sounds/${tier}.wav`, import.meta.url), path.join(docs, 'sound', `${tier}.wav`))
+}
+execFileSync('sips', ['-Z', '128', fileURLToPath(new URL('../.claude-plugin/icon.png', import.meta.url)), '--out', path.join(docs, 'icon.png')], { stdio: 'ignore' })
 fs.rmSync(work, { recursive: true, force: true })
