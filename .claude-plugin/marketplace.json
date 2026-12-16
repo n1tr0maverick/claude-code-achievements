@@ -1,0 +1,14 @@
+{
+  "name": "claude-code-achievements",
+  "description": "Achievements for Claude Code.",
+  "owner": {
+    "name": "n1tr0maverick"
+  },
+  "plugins": [
+    {
+      "name": "achievements",
+      "source": "./",
+      "description": "Achievements for Claude Code: a quiet level by the prompt, a chime when you pass a milestone, and credit for your past work."
+    }
+  ]
+}

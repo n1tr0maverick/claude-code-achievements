@@ -1,0 +1,275 @@
+import { describe, expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+import { newStats } from '../core/engine.mjs'
+
+const NOON = new Date(2026, 8, 7, 12).getTime()
+const MINUTE = 60_000
+const PANE = {
+  plugin: 'achievements',
+  component: 'Pane',
+  requestId: 'achievements',
+  props: { title: 'Achievements', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+} as const
+const FOOTER = { plugin: 'achievements', component: 'SessionMode', props: { modes: ['focus'] } } as const
+
+/** What the footer says, on a surface: the words of every Text and mode in it. */
+async function footer($: Engine, surface: 'terminal' | 'desktop') {
+  const ui = await $.ui.mount({ ...FOOTER, surface })
+  const said = JSON.stringify(await ui.drawn())
+  await ui.unmount()
+
+  return said
+}
+
+type World = { toasts: string[]; sounds: string[]; scans: number; files: Record<string, string> }
+
+/** An engine beneath the mod: a clock, a store, a screen, and a past. */
+function world(on: On, options: { past?: object; store?: Record<string, unknown>; surfaces?: string[] } = {}) {
+  const { past = { stats: newStats(), unlocked: {} }, store, surfaces = ['terminal'] } = options
+  const seen: World = { toasts: [], sounds: [], scans: 0, files: {} }
+  const clock = mock.clock(on, { now: NOON })
+  mock.store(on, store)
+  mock.env(on, { HOME: '/home/me' })
+  on('session.surfaces', () => ({ value: surfaces as never }))
+  on('session.cwd', () => ({ value: '/w/app' }))
+  on('session.machine', () => ({ value: { sysname: 'Darwin', release: '1', machine: 'arm64', packageManagers: [], runtimes: ['node'] } }))
+  on('session.waitUntil', () => ({ value: undefined }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.end', (_, e) => ({ sessionId: e.sessionId ?? 's' }) as never)
+  on('classic.PostToolUse', () => ({}) as never)
+  on('classic.PostToolUseFailure', () => ({}) as never)
+  on('command.register', () => ({ value: { command: 'achievements' } }) as never)
+  on('process.run', (_, e) => {
+    if (e.argv.join(' ').includes('scan.mjs')) seen.scans += 1
+    return { value: { exitCode: 0, stdout: JSON.stringify(past), stderr: '' } } as never
+  })
+  on('fs.read', () => {
+    throw new Error('ENOENT')
+  })
+  on('fs.write', (_, e) => {
+    seen.files[e.path] = JSON.stringify(e)
+    return { value: undefined } as never
+  })
+  on('audio.play', (_, e) => {
+    seen.sounds.push(JSON.stringify(e))
+    return { value: undefined } as never
+  })
+  on('ui.toast', (_, e) => {
+    seen.toasts.push(JSON.stringify(e))
+    return { value: undefined } as never
+  })
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+
+  return { ...seen, seen, clock }
+}
+
+const start = ($: Engine) => $.session.start({ cwd: '/w/app', surface: 'terminal', isInteractive: true })
+const prompt = ($: Engine, text = 'fix the login page', more = {}) =>
+  $.prompt.submit({ text, wait: false, origin: { kind: 'composer' }, ...more })
+const finish = ($: Engine) => $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' })
+const ran = ($: Engine, command: string) =>
+  $.classic.PostToolUse({ tool_name: 'Bash', tool_input: { command }, tool_response: { stdout: '', stderr: '' }, tool_use_id: 'x' })
+
+describe('earning live', () => {
+  test('the footer keeps the level; a win takes its place until the next prompt', async ($, on) => {
+    const { seen, clock } = world(on)
+    await start($)
+    await clock.settle()
+    expect(await footer($, 'desktop')).toContain('Level 1')
+    await clock.advance(MINUTE)
+    await prompt($)
+    await finish($)
+    await clock.settle()
+
+    expect(seen.sounds.length).toBe(1)
+    expect(seen.sounds[0]).toContain('bronze.wav')
+    expect(seen.toasts).toEqual([])
+    const said = await footer($, 'desktop')
+    expect(said).toContain('Hello, World')
+    expect(said).toContain('"type":"engine"')
+    await prompt($, 'next thing')
+    expect(await footer($, 'desktop')).toContain('Level 1')
+  })
+
+  test('with no footer it is a toast', async ($, on) => {
+    const { seen, clock } = world(on)
+    await start($)
+    await clock.advance(MINUTE)
+    await prompt($)
+    await finish($)
+    await clock.settle()
+    expect(seen.toasts.length).toBe(1)
+    expect(seen.toasts[0]).toContain('Hello, World')
+  })
+
+  test('wins close together wait, and come as one', async ($, on) => {
+    const { seen, clock } = world(on)
+    await start($)
+    await clock.advance(MINUTE)
+    await prompt($)
+    await finish($)
+    await clock.advance(MINUTE)
+    await ran($, 'git commit -m x')
+    await finish($)
+    await clock.advance(MINUTE)
+    await ran($, 'npm test')
+    await finish($)
+    await clock.settle()
+    expect(seen.toasts.length).toBe(1)
+    await clock.advance(10 * MINUTE)
+    await finish($)
+    await clock.settle()
+    expect(seen.toasts.length).toBe(2)
+    expect(seen.toasts[1]).toContain('and 1 more')
+  })
+
+  test('a script nobody watches earns nothing and scans nothing', async ($, on) => {
+    const { seen, clock } = world(on, { surfaces: [] })
+    await $.session.start({ cwd: '/w/app', surface: null, isInteractive: false })
+    await prompt($, 'lint this', { origin: { kind: 'sdk' } })
+    await finish($)
+    await $.session.end({ reason: 'other' } as never)
+    await clock.settle()
+    expect(seen).toMatchObject({ scans: 0, sounds: [], toasts: [] })
+    expect(Object.keys(seen.files)).toEqual([])
+  })
+
+  test('what a machine sends is not the person’s prompt', async ($, on) => {
+    const { seen, clock } = world(on)
+    await start($)
+    await clock.advance(MINUTE)
+    await prompt($, 'task done', { origin: { kind: 'task-notification' } })
+    await prompt($, 'hidden', { isMeta: true })
+    await finish($)
+    await clock.settle()
+    expect(seen.sounds).toEqual([])
+  })
+})
+
+describe('when things go wrong', () => {
+  test('a store too busy to write loses nothing', async ($, on) => {
+    let isBusy = false
+    on('store.set', { key: 'profile' }, (_, e, next) => {
+      if (isBusy) throw new Error('ELOCKED')
+      return next(e)
+    })
+    const { seen, clock } = world(on)
+    await start($)
+    await clock.advance(MINUTE)
+    isBusy = true
+    await prompt($)
+    await finish($)
+    await clock.settle()
+    expect(seen.sounds).toEqual([])
+    isBusy = false
+    await finish($)
+    await clock.settle()
+    expect(seen.sounds.length).toBe(1)
+  })
+
+  test('muting before there is a profile says so', async ($, on) => {
+    const { clock } = world(on, { store: { 'scan-claim': NOON } })
+    await start($)
+    const said = await $.command.run({ command: 'achievements', args: 'mute' } as never)
+    expect(JSON.stringify(said)).toContain('Still reading')
+    await clock.advance(6 * MINUTE)
+    expect(JSON.stringify(await $.command.run({ command: 'achievements', args: 'mute' } as never))).toContain('Chimes are off')
+  })
+})
+
+describe('the past', () => {
+  test('a rescan adds what was missed and finishes no goal by it', async ($, on) => {
+    const found = past()
+    const { clock } = world(on, { past: found })
+    await start($)
+    await clock.settle()
+    await clock.advance(MINUTE)
+    await prompt($)
+    await finish($)
+    await clock.settle()
+    found.stats.n = { prompts: 1300, commits: 400, edits: 900, greens: 300, images: 9, plans: 4, reviews: 4, prs: 60 }
+    await $.command.run({ command: 'achievements', args: 'rescan' } as never)
+    await prompt($)
+    await finish($)
+    await clock.settle()
+    const kept = (await $.command.run({ command: 'achievements', args: '' } as never)) as unknown
+    expect(JSON.stringify(kept)).toContain('earned')
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    expect(await ui.find({ type: 'Text', text: /This week: all done/ })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  const past = () => {
+    const stats = newStats()
+    stats.n = { prompts: 1200, commits: 64 }
+    stats.s = { days: { '2026-09-01': 1, '2026-09-02': 1 } }
+    stats.day = '2026-09-02'
+    stats.firstAt = NOON - 9 * 86400000
+
+    return { stats, unlocked: { 'first-prompt': stats.firstAt, 'commits-50': NOON - 86400000 } }
+  }
+
+  test('is revealed once, on the first start', async ($, on) => {
+    const { seen, clock } = world(on, { past: past() })
+    await start($)
+    await clock.settle()
+    expect(seen.scans).toBe(1)
+    expect(seen.sounds.length).toBe(1)
+    expect(seen.sounds[0]).toContain('reveal.wav')
+    expect(seen.toasts[0]).toContain('2 achievements already earned')
+    await start($)
+    await clock.settle()
+    expect(seen.scans).toBe(1)
+    expect(seen.sounds.length).toBe(1)
+  })
+
+  test('the case draws it on every surface, page by page', async ($, on) => {
+    const { clock } = world(on, { past: past() })
+    await start($)
+    await clock.settle()
+    for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
+      const ui = await $.ui.mount({ ...PANE, surface })
+      expect([surface, await ui.find({ type: 'Text', text: /2 of \d+ badges/ }) !== undefined]).toEqual([surface, true])
+      await ui.press({ key: 'badge-commits-50' })
+      expect([surface, await ui.find({ type: 'Text', text: /^Commitment Issues$/ }) !== undefined]).toEqual([surface, true])
+      await ui.press({ key: 'badge-night' })
+      expect(await ui.find({ type: 'Text', text: /^Secret$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Night Shift/ })).toBeUndefined()
+      await ui.press({ key: 'badge-commits-250' })
+      expect(await ui.find({ type: 'Text', text: /Make 250 commits. 64 of 250/ })).toBeDefined()
+      await ui.unmount()
+    }
+    for (const surface of ['terminal'] as const) {
+      const ui = await $.ui.mount({ ...PANE, surface })
+      expect(await ui.find({ type: 'Text', text: /2 of \d+ badges/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /◆/ })).toBeDefined()
+      await ui.press({ key: 'page-ship' })
+      expect(await ui.find({ type: 'Text', text: /Commitment Issues/ })).toBeDefined()
+      await ui.press({ key: 'page-secret' })
+      expect(await ui.find({ type: 'Text', text: /Night Shift/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: /compiler never sleeps/ })).toBeDefined()
+      await ui.press({ key: 'page-overview' })
+      await ui.unmount()
+    }
+  })
+
+  test('no prompt, path or command is ever written down', async ($, on) => {
+    const { seen, clock } = world(on)
+    await start($)
+    await clock.advance(MINUTE)
+    await prompt($, 'the launch codename is heliotrope')
+    await ran($, 'git commit -m "heliotrope"')
+    await finish($)
+    await $.command.run({ command: 'achievements', args: 'share' } as never)
+    await clock.settle()
+    const kept = Object.values(seen.files).join('\n')
+    expect(kept).toContain('commits')
+    expect(Object.keys(seen.files).length).toBe(2)
+    expect(kept).not.toContain('heliotrope')
+    expect(kept).not.toContain('/w/app')
+  })
+})
