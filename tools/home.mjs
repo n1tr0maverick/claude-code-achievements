@@ -86,8 +86,10 @@ export function home({ site, repo, face }) {
   .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 24px; font-size: 14px }
   .legend span { display: inline-flex; align-items: center; gap: 8px }
   .legend svg { display: block; flex: none }
-  #told { margin-top: 28px; min-height: 26px }
-  #told b { color: var(--ink); font-weight: 600; margin-right: 10px }
+  .wall { position: relative }
+  #tip { position: absolute; z-index: 1; width: max-content; max-width: 260px; padding: 9px 12px; border-radius: 10px; background: #2a2926; box-shadow: 0 8px 24px #0008; font-size: 14px; line-height: 1.4; pointer-events: none }
+  #tip b { display: block; color: var(--ink); font-weight: 600 }
+  #tip span { color: var(--quiet) }
 
   .end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 15px; color: var(--quiet) }
   .end nav { display: flex; gap: 24px }
@@ -119,8 +121,7 @@ export function home({ site, repo, face }) {
 
   <section aria-label="Badges">
     <p class="legend">${legend}</p>
-    <div class="wall" id="wall">${wall}</div>
-    <p id="told" aria-live="polite"><b>${BY_ID['commits-250'].name}</b><span>${TIERS[BY_ID['commits-250'].tier].label} · ${BY_ID['commits-250'].how}</span></p>
+    <div class="wall" id="wall">${wall}<div id="tip" role="tooltip" hidden><b></b><span></span></div></div>
   </section>
 
   <footer class="end"><span>Never calls home. Everything stays on your device.</span><nav><a href="${repo}">GitHub</a><span>Not made by Anthropic</span></nav></footer>
@@ -146,14 +147,33 @@ export function home({ site, repo, face }) {
     back = setTimeout(() => { label.innerHTML = rest; label.style.color = '' }, 6000)
   }
 
-  const told = document.getElementById('told')
-  const tell = event => {
-    const badge = event.target.closest('button')
-    if (!badge) return
-    told.firstElementChild.textContent = badge.dataset.name
-    told.lastElementChild.textContent = badge.dataset.how
+  // The badge's name and how to earn it, just above it.
+  const wall = document.getElementById('wall')
+  const tip = document.getElementById('tip')
+  const show = badge => {
+    tip.firstElementChild.textContent = badge.dataset.name
+    tip.lastElementChild.textContent = badge.dataset.how
+    tip.hidden = false
+    const room = wall.getBoundingClientRect()
+    const at = badge.getBoundingClientRect()
+    const left = at.left - room.left + at.width / 2 - tip.offsetWidth / 2
+    tip.style.left = Math.max(0, Math.min(left, room.width - tip.offsetWidth)) + 'px'
+    const above = at.top - room.top - tip.offsetHeight - 8
+    // Below only where above would leave the window.
+    tip.style.top = (at.top - tip.offsetHeight - 8 < 0 ? at.bottom - room.top + 8 : above) + 'px'
   }
-  for (const kind of ['pointerover', 'focusin', 'click']) document.getElementById('wall').addEventListener(kind, tell)
+  const hide = () => { tip.hidden = true }
+  for (const kind of ['pointerover', 'focusin', 'click']) {
+    wall.addEventListener(kind, event => {
+      const badge = event.target.closest('button')
+      if (badge) show(badge)
+    })
+  }
+  // A finger lifting is no leaving: on a phone it stays until a tap elsewhere.
+  wall.addEventListener('pointerleave', event => event.pointerType !== 'touch' && hide())
+  wall.addEventListener('focusout', event => !wall.contains(event.relatedTarget) && hide())
+  document.addEventListener('pointerdown', event => !wall.contains(event.target) && hide())
+  document.addEventListener('keydown', event => event.key === 'Escape' && hide())
 
   document.getElementById('copy').onclick = async event => {
     const button = event.currentTarget
