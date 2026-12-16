@@ -31,7 +31,7 @@ const wall = CATALOG.map(one => {
 
 export function home({ site, repo, face }) {
   const title = 'What level are you?'
-  const about = 'Achievements for Claude Code. Your past work counts, and everything stays on your device.'
+  const about = 'Achievements for Claude Code. Everything stays on your device.'
 
   return `<!doctype html>
 <html lang="en">
@@ -105,7 +105,7 @@ export function home({ site, repo, face }) {
 <main>
   <header>
     <h1>${title}</h1>
-    <p>Achievements for Claude Code. Your past work counts.</p>
+    <p>Achievements for Claude Code.</p>
     <div class="command"><code tabindex="0">${INSTALL}</code><button type="button" id="copy">Copy</button></div>
     <details><summary>Desktop app</summary><p>+ → Plugins → Add marketplace → <code>n1tr0maverick/claude-code-achievements</code></p></details>
   </header>

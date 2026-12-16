@@ -8,7 +8,7 @@
     {
       "name": "achievements",
       "source": "./",
-      "description": "Achievements for Claude Code: a quiet level by the prompt, a chime when you pass a milestone, and credit for your past work."
+      "description": "Achievements for Claude Code: badges, a level by the prompt, and a chime when you pass a milestone."
     }
   ]
 }
