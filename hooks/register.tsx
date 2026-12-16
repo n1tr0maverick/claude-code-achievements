@@ -17,6 +17,7 @@ import type { Note, Past, Profile } from './profile'
 const PANE = 'achievements'
 const PERSON = new Set(['composer', 'bridge', 'sdk', 'unclassified'])
 const PACES = ['calm', 'normal', 'lively'] as const
+const SOUNDS = ['bells', 'marimba', 'arcade', 'minimal'] as const
 const VOLUME = 0.55
 const NEEDS = '2.1.345'
 const NOT_YET = 'Still reading your history. Try again in a moment.'
@@ -214,9 +215,9 @@ async function refresh($: EngineInterface, profile: Profile) {
   await update($, shown, () => caseOf(profile))
 }
 
-async function play($: EngineInterface, tone: AchievementsNews['tone']) {
+async function play($: EngineInterface, tone: AchievementsNews['tone'], style: Profile['sound']) {
   try {
-    await $.audio.play({ asset: `sounds/${tone}.wav` }, { gain: VOLUME })
+    await $.audio.play({ asset: `sounds/${style ?? 'bells'}/${tone}.wav` }, { gain: VOLUME })
   } catch {
     // No player here: the words say it all.
   }
@@ -225,7 +226,7 @@ async function play($: EngineInterface, tone: AchievementsNews['tone']) {
 async function show($: EngineInterface, profile: Profile, notes: readonly Note[]) {
   const next = newsOf(profile, notes)
   if (next === undefined) return
-  if (!profile.isMuted) void play($, next.tone)
+  if (!profile.isMuted) void play($, next.tone, profile.sound)
   // It stays until the next prompt, so one won while the person was away is seen.
   if (hasFooter) await update($, news, () => next)
   else $.ui.toast(next.text)
@@ -492,9 +493,24 @@ async function setMuted($: EngineInterface, isMuted?: boolean) {
     profile.isMuted = isMuted ?? !profile.isMuted
   })
   if (saved !== undefined) await refresh($, saved.profile)
-  if (saved !== undefined && !saved.profile.isMuted) void play($, 'goal')
+  if (saved !== undefined && !saved.profile.isMuted) void play($, 'bronze', saved.profile.sound)
 
   return saved !== undefined
+}
+
+/** Sets how a win sounds, or with none given moves to the next style, off after the last; plays what it chose. */
+async function setSound($: EngineInterface, style?: (typeof SOUNDS)[number] | 'off') {
+  const saved = await change($, profile => {
+    const turns = [...SOUNDS, 'off'] as const
+    const now = profile.isMuted ? 'off' : (profile.sound ?? 'bells')
+    const next = style ?? turns[(turns.indexOf(now) + 1) % turns.length] ?? 'bells'
+    profile.isMuted = next === 'off'
+    if (next !== 'off') profile.sound = next
+  })
+  if (saved !== undefined) await refresh($, saved.profile)
+  if (saved !== undefined && !saved.profile.isMuted) void play($, 'bronze', saved.profile.sound)
+
+  return saved?.profile
 }
 
 async function setPace($: EngineInterface, pace?: Profile['pace']) {
@@ -522,8 +538,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'achievements',
-      description: 'Open your trophy case, or: share, x, readme, mute, unmute, pace, rescan',
-      argumentHint: '[share | x | readme [off] | mute | unmute | pace calm|normal|lively | rescan]',
+      description: 'Open your trophy case, or: share, x, readme, sound, pace, rescan',
+      argumentHint: '[share | x | readme [off] | sound bells|marimba|arcade|minimal|off | pace calm|normal|lively | rescan]',
       aliases: ['trophies'],
       immediate: true,
     })
@@ -600,7 +616,14 @@ export const register: Register = on => {
     if (verb === 'mute' || verb === 'unmute') {
       if (!(await setMuted($, verb === 'mute'))) return say(NOT_YET)
 
-      return say(verb === 'mute' ? 'Chimes are off.' : 'Chimes are on.')
+      return say(verb === 'mute' ? 'Sound is off.' : 'Sound is on.')
+    }
+    if (verb === 'sound') {
+      const style = [...SOUNDS, 'off' as const].find(one => one === value)
+      if (style === undefined) return say('Pick a sound: bells, marimba, arcade, minimal or off.')
+      if ((await setSound($, style)) === undefined) return say(NOT_YET)
+
+      return say(style === 'off' ? 'Sound is off.' : `Sound set to ${style}.`)
     }
     if (verb === 'pace') {
       const pace = PACES.find(one => one === value)
@@ -671,7 +694,7 @@ export const register: Register = on => {
       onPick: (id: string) => void update($, picked, () => id),
       onShare: () => void pressShare($),
       onPost: () => void pressPost($),
-      onMute: () => void setMuted($),
+      onSound: () => void setSound($),
       onPace: () => void setPace($),
       onGitHub: () => void pressGitHub($),
     }

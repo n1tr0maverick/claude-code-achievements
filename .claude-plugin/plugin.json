@@ -1,6 +1,6 @@
 {
   "name": "achievements",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Achievements for Claude Code: badges, a level by the prompt, and a chime when you pass a milestone.",
   "license": "MIT",
   "network": { "hosts": [] },

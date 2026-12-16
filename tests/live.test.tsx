@@ -223,7 +223,7 @@ describe('when things go wrong', () => {
     const said = await $.command.run({ command: 'achievements', args: 'mute' } as never)
     expect(JSON.stringify(said)).toContain('Still reading')
     await clock.advance(6 * MINUTE)
-    expect(JSON.stringify(await $.command.run({ command: 'achievements', args: 'mute' } as never))).toContain('Chimes are off')
+    expect(JSON.stringify(await $.command.run({ command: 'achievements', args: 'mute' } as never))).toContain('Sound is off')
   })
 })
 
@@ -355,6 +355,34 @@ describe('the past', () => {
     expect(await phone.find({ type: 'Button', key: 'post' } as never)).toBeUndefined()
     expect(await phone.find({ type: 'Link' } as never)).toBeDefined()
     await phone.unmount()
+  })
+
+  test('the Sound button steps through the styles, playing each, then off', async ($, on) => {
+    const { seen, clock } = world(on, { surfaces: ['desktop'] })
+    await start($)
+    await clock.settle()
+    const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const label = async () => JSON.stringify(await pane.find({ key: 'sound' }))
+    expect(await label()).toContain('Sound: Bells')
+    for (const name of ['Marimba', 'Arcade', 'Minimal']) {
+      await pane.press({ key: 'sound' })
+      await clock.settle()
+      expect(await label()).toContain(`Sound: ${name}`)
+      expect(seen.sounds.at(-1)).toContain(`sounds/${name.toLowerCase()}/bronze.wav`)
+    }
+    await pane.press({ key: 'sound' })
+    await clock.settle()
+    expect(await label()).toContain('Sound: off')
+    expect(seen.sounds.length).toBe(3)
+    await pane.unmount()
+
+    // A win plays the chosen style.
+    expect(JSON.stringify(await $.command.run({ command: 'achievements', args: 'sound arcade' } as never))).toContain('Sound set to arcade')
+    await clock.advance(MINUTE)
+    await prompt($)
+    await finish($)
+    await clock.settle()
+    expect(seen.sounds.at(-1)).toContain('sounds/arcade/bronze.wav')
   })
 
   test('Add to GitHub puts the card on the profile, keeps the rest of its README, and keeps it up to date', async ($, on) => {

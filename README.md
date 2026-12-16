@@ -26,7 +26,7 @@ Needs Claude Code 2.1.345 or newer.
 | `/achievements x` | Share your level on X |
 | `/achievements share` | A page with a picture card to save |
 | `/achievements readme` | Your card on your GitHub profile, kept up to date (`readme off` stops it) |
-| `/achievements mute` | Chimes off (`unmute` for on) |
+| `/achievements sound arcade` | How a win sounds: `bells`, `marimba`, `arcade`, `minimal` or `off` |
 | `/achievements pace calm` | Fewer interruptions (`normal`, `lively`) |
 | `/achievements rescan` | Look through old transcripts again |
 

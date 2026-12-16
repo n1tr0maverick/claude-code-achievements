@@ -104,9 +104,11 @@ fs.writeFileSync(path.join(docs, 'index.html'), home({ site: SITE, repo: REPO, f
 // Every badge, earned, for profile READMEs to show.
 fs.mkdirSync(path.join(docs, 'badge'))
 for (const one of CATALOG) fs.writeFileSync(path.join(docs, 'badge', `${one.id}.svg`), medal(one.id, { isEarned: true, size: 64 }))
-fs.mkdirSync(path.join(docs, 'sound'))
-for (const tier of ['bronze', 'silver', 'gold', 'prism']) {
-  fs.copyFileSync(new URL(`../sounds/${tier}.wav`, import.meta.url), path.join(docs, 'sound', `${tier}.wav`))
+for (const style of ['bells', 'marimba', 'arcade', 'minimal']) {
+  fs.mkdirSync(path.join(docs, 'sound', style), { recursive: true })
+  for (const tier of ['bronze', 'silver', 'gold', 'prism']) {
+    fs.copyFileSync(new URL(`../sounds/${style}/${tier}.wav`, import.meta.url), path.join(docs, 'sound', style, `${tier}.wav`))
+  }
 }
 for (const shot of ['terminal', 'desktop']) fs.copyFileSync(new URL(`../assets/${shot}.png`, import.meta.url), path.join(docs, `${shot}.png`))
 execFileSync('sips', ['-Z', '128', fileURLToPath(new URL('../.claude-plugin/icon.png', import.meta.url)), '--out', path.join(docs, 'icon.png')], { stdio: 'ignore' })

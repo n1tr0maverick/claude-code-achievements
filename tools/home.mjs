@@ -96,6 +96,10 @@ export function home({ site, repo, face }) {
   summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none }
   summary::-webkit-details-marker { display: none }
   details { margin-top: 16px; font-size: 15px; color: var(--quiet) }
+  .sounds { display: flex; justify-content: center; gap: 4px; margin-top: 10px }
+  .sounds button { background: none; border: 0; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; color: var(--quiet); cursor: pointer }
+  .sounds button:hover { color: var(--ink) }
+  .sounds button[aria-pressed="true"] { color: var(--ink); background: var(--raised) }
   details p { margin-top: 8px }
   @media (max-width: 760px) {
     .wall { grid-template-columns: repeat(9, 1fr) }
@@ -112,7 +116,10 @@ export function home({ site, repo, face }) {
     <details><summary>Desktop app</summary><p>+ → Plugins → Add marketplace → <code>n1tr0maverick/claude-code-achievements</code></p></details>
   </header>
 
+  <div>
   <div class="prompt"><button type="button" id="try">Pass a milestone</button><span id="label" role="status"></span></div>
+  <div class="sounds" role="group" aria-label="Sound">${['Bells', 'Marimba', 'Arcade', 'Minimal'].map((name, i) => `<button type="button" data-style="${name.toLowerCase()}" aria-pressed="${i === 0}">${name}</button>`).join('')}</div>
+  </div>
 
   <div class="shots">
     <figure><div class="frame"><img src="terminal.png" width="1600" height="1010" alt="Claude Code in a terminal, with the trophy case open beside the chat and a win shown under the prompt"></div><figcaption>In the terminal</figcaption></figure>
@@ -134,13 +141,21 @@ export function home({ site, repo, face }) {
   let turn = 0
   let back
   let sound
+  let style = 'bells'
+  for (const choice of document.querySelectorAll('.sounds button')) {
+    choice.onclick = () => {
+      style = choice.dataset.style
+      for (const one of document.querySelectorAll('.sounds button')) one.setAttribute('aria-pressed', String(one === choice))
+      document.getElementById('try').click()
+    }
+  }
   document.getElementById('try').onclick = () => {
     const win = wins[turn++ % wins.length]
     label.innerHTML = win.badge
     label.append(win.name)
     label.style.color = win.color
     sound?.pause()
-    sound = new Audio('sound/' + win.tier + '.wav')
+    sound = new Audio('sound/' + style + '/' + win.tier + '.wav')
     sound.volume = 0.5
     sound.play().catch(() => {})
     clearTimeout(back)

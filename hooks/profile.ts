@@ -4,7 +4,7 @@
 import { BY_ID, CATALOG, CATALOG_VERSION, TIERS } from '../core/catalog.mjs'
 import { closest, dateOf, goalProgress, levelOf, pointsOf, progressOf, streaksOf, valueOf } from '../core/engine.mjs'
 import type { Stats } from '../core/engine.mjs'
-import type { AchievementsNews, AchievementsCase } from '../types'
+import type { AchievementsNews, AchievementsCase, SoundStyle } from '../types'
 
 export type Note =
   | { kind: 'achievement'; id: string }
@@ -31,6 +31,8 @@ export type Profile = {
   /** The catalog the counts were last filled in for, from the transcripts. */
   catalog?: number
   isMuted: boolean
+  /** How a win sounds; bells when unset. */
+  sound?: SoundStyle
   pace: AchievementsCase['pace']
 }
 
@@ -148,6 +150,7 @@ export function caseOf(profile: Profile): AchievementsCase {
     goals: stats.week.goals.map(goal => ({ text: goal.text, isDone: goal.doneAt > 0, ...goalProgress(stats, goal) })),
     totals: Object.fromEntries(metrics.map(metric => [metric, valueOf(stats, metric)])),
     isMuted: profile.isMuted,
+    sound: profile.sound ?? 'bells',
     isOnGitHub: profile.readme !== undefined,
     pace: profile.pace,
   }

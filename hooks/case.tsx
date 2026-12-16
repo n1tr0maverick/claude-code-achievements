@@ -15,10 +15,12 @@ export type Acts = {
   onPick: (id: string) => void
   onShare: () => void
   onPost: () => void
-  onMute: () => void
+  onSound: () => void
   onPace: () => void
   onGitHub: () => void
 }
+
+export const SOUND_NAMES = { bells: 'Bells', marimba: 'Marimba', arcade: 'Arcade', minimal: 'Minimal' } as const
 
 const count = (n: number) => n.toLocaleString('en-US')
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -181,7 +183,7 @@ export function drawWall(
         {post === undefined ? <Button key="post" label="Share on X" onPress={acts.onPost} /> : <Link href={post} label="Share on X" />}
         <Button key="share" label="Trophy page" onPress={acts.onShare} />
         {!held.isOnGitHub && <Button key="github" label="Add to GitHub" onPress={acts.onGitHub} />}
-        <Button key="mute" label={held.isMuted ? 'Sound off' : 'Sound on'} onPress={acts.onMute} />
+        <Button key="sound" label={`Sound: ${held.isMuted ? 'off' : SOUND_NAMES[held.sound]}`} onPress={acts.onSound} />
         <Button key="pace" label={`Pace: ${held.pace}`} onPress={acts.onPace} />
       </Box>
     </Box>
@@ -285,7 +287,7 @@ export function drawList({ Box, Button, Progress, Text }: Table, held: Achieveme
         <Button key="post" label="Share on X" plain onPress={acts.onPost} />
         <Button key="share" label="Trophy page" plain dimColor onPress={acts.onShare} />
         {!held.isOnGitHub && <Button key="github" label="Add to GitHub" plain dimColor onPress={acts.onGitHub} />}
-        <Button key="mute" label={held.isMuted ? 'Sound off' : 'Sound on'} plain dimColor onPress={acts.onMute} />
+        <Button key="sound" label={`Sound: ${held.isMuted ? 'off' : SOUND_NAMES[held.sound]}`} plain dimColor onPress={acts.onSound} />
         <Button key="pace" label={`Pace ${held.pace}`} plain dimColor onPress={acts.onPace} />
       </Box>
     </Box>

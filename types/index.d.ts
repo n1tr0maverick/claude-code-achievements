@@ -9,6 +9,9 @@ export type AchievementsNews = {
 export type AchievementsProgress = { value: number; goal: number; part: number }
 
 /** What the trophy case draws from: the profile, boiled down. */
+/** How a win sounds. */
+export type SoundStyle = 'bells' | 'marimba' | 'arcade' | 'minimal'
+
 export type AchievementsCase = {
   points: number
   level: { level: number; title: string; next: number; part: number }
@@ -22,6 +25,7 @@ export type AchievementsCase = {
   goals: (AchievementsProgress & { text: string; isDone: boolean })[]
   totals: Record<string, number>
   isMuted: boolean
+  sound: SoundStyle
   pace: 'calm' | 'normal' | 'lively'
   /** Whether the card keeps itself up to date on the person's GitHub profile. */
   isOnGitHub: boolean
