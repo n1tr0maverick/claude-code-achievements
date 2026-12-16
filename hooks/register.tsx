@@ -5,8 +5,8 @@ import { BY_ID, CATALOG_VERSION, TIERS } from '../core/catalog.mjs'
 import { apply, levelOf, pointsOf, settle } from '../core/engine.mjs'
 import { isRow, newHistory } from '../core/history.mjs'
 import { medal, ring } from '../core/medals.mjs'
-import { PROFILE_CARD, postLink, profileCard, profileSnippet, sharePage, shareText } from '../core/share.mjs'
-import { commandEvent, newContext, promptEvent, toolEvent, turnEvent } from '../core/signals.mjs'
+import { PROFILE_CARD, postLink, profileCard, profileSnippet, sharePage, shareText, withProfileBlock } from '../core/share.mjs'
+import { commandEvent, fingerprint, newContext, promptEvent, toolEvent, turnEvent } from '../core/signals.mjs'
 import type { Event } from '../core/signals.mjs'
 import type { AchievementsNews } from '../types'
 import { drawList, drawWall } from './case'
@@ -36,6 +36,8 @@ let hasFooter = false
 let isStarting = false
 /** Why the profile could not be made, told to whoever asks for it. */
 let trouble = ''
+/** Whether this session is sending the card to GitHub right now. */
+let isPublishing = false
 /** Whether anyone has had this session on a screen. A script's run has not. */
 let isSeen = false
 
@@ -285,6 +287,7 @@ async function save($: EngineInterface, isLast: boolean) {
   }
   await refresh($, saved.profile)
   if (saved.answer.length > 0) await show($, saved.profile, saved.answer)
+  void keepProfile($, saved.profile)
 }
 
 function count(profile: Profile, batch: readonly Event[]) {
@@ -331,21 +334,124 @@ async function share($: EngineInterface) {
   return { said: isOpen ? 'Your trophy page is open in the browser.' : `Your trophy page: ${path}`, text: shareText(held) }
 }
 
-/** Writes the card and snippet for a GitHub profile README, and copies the snippet. */
-async function readme($: EngineInterface) {
+// ---- The GitHub profile card. Turned on by the person, it is the one thing
+// that leaves the machine: their card, sent to their own profile repository
+// by the GitHub CLI they are signed in to.
+
+const DAY = 86_400_000
+const HOUR = 3_600_000
+const COMMIT = 'Update Claude Code achievements'
+// Not the person: a commit a day here is no contribution of theirs.
+const BY = { name: 'Claude Code achievements', email: 'card@claude-code-achievements.invalid' }
+/** After GitHub refused, when to try again. */
+let quietUntil = 0
+
+async function gh($: EngineInterface, args: readonly string[], stdin?: string) {
+  try {
+    const ran = await $.process.run(['gh', ...args], { timeoutMs: 30_000, ...(stdin === undefined ? {} : { stdin }) })
+
+    return { isOk: ran.exitCode === 0, out: ran.stdout.trim() }
+  } catch {
+    return { isOk: false, out: '' }
+  }
+}
+
+type Bytes = Uint8Array & { toBase64: () => string }
+const toBase64 = (text: string) => (new TextEncoder().encode(text) as Bytes).toBase64()
+const fromBase64 = (text: string) =>
+  new TextDecoder().decode((Uint8Array as unknown as { fromBase64: (text: string) => Uint8Array }).fromBase64(text.replace(/\s/g, '')))
+
+/** Writes one file of the repository, unless it already says exactly that. */
+async function putFile($: EngineInterface, repo: string, path: string, text: string, held?: { sha: string; text: string }) {
+  if (held?.text === text) return true
+  const body = JSON.stringify({ message: COMMIT, content: toBase64(text), author: BY, committer: BY, ...(held ? { sha: held.sha } : {}) })
+
+  return (await gh($, ['api', '-X', 'PUT', `repos/${repo}/contents/${path}`, '--input', '-'], body)).isOk
+}
+
+async function getFile($: EngineInterface, route: string) {
+  const got = await gh($, ['api', route])
+  if (!got.isOk) return undefined
+  const { sha, content, path } = JSON.parse(got.out) as { sha: string; content: string; path: string }
+
+  return { sha, path, text: fromBase64(content) }
+}
+
+/** Sends the card, and the README's block of badges, to the repository. */
+async function sendProfile($: EngineInterface, repo: string, card: string, snippet: string) {
+  const isCardSent = await putFile($, repo, PROFILE_CARD, card, await getFile($, `repos/${repo}/contents/${PROFILE_CARD}`))
+  const readme = await getFile($, `repos/${repo}/readme`)
+  const next = withProfileBlock(readme?.text ?? '', snippet)
+
+  return isCardSent && (await putFile($, repo, readme?.path ?? 'README.md', next, readme))
+}
+
+const printsOf = (held: ReturnType<typeof caseOf>) => {
+  const card = profileCard(held)
+  const snippet = profileSnippet(held)
+
+  return { card, snippet, cardPrint: fingerprint(card), badgesPrint: fingerprint(snippet) }
+}
+
+/** `/achievements readme`: turns the card on, sends it now, and says where. */
+async function readme($: EngineInterface, isOff: boolean) {
   const profile = await load($)
   if (profile === undefined) return NOT_YET
-  const held = caseOf(profile)
-  const folder = `${await homeOf($)}/achievements/readme`
-  const snippet = profileSnippet(held)
-  await $.fs.write(`${folder}/${PROFILE_CARD}`, profileCard(held))
-  await $.fs.write(`${folder}/README-snippet.md`, snippet)
-  const { isCopied } = await $.ui.copy({ text: snippet }).catch(() => ({ isCopied: false }))
+  if (isOff) {
+    const saved = await change($, held => {
+      delete held.readme
+    })
+    if (saved !== undefined) await refresh($, saved.profile)
 
-  return [
-    `Your card: ${folder}/${PROFILE_CARD}`,
-    `Add it to your profile repository (github.com/<you>/<you>) and paste the ${isCopied ? 'copied snippet' : `snippet in ${folder}/README-snippet.md`} into its README.`,
-  ].join('\n')
+    return 'Your GitHub card won’t update anymore.'
+  }
+
+  const held = caseOf(profile)
+  const { card, snippet, cardPrint, badgesPrint } = printsOf(held)
+  const login = (await gh($, ['api', 'user', '--jq', '.login'])).out
+  if (login === '') {
+    const folder = `${await homeOf($)}/achievements/readme`
+    await $.fs.write(`${folder}/${PROFILE_CARD}`, card)
+    await $.fs.write(`${folder}/README-snippet.md`, snippet)
+
+    return `This needs the GitHub CLI, signed in (gh auth login). For now, the card and snippet are in ${folder}.`
+  }
+  const repo = `${login}/${login}`
+  // The repository named for the person is the one GitHub shows on their profile.
+  let found = await gh($, ['api', `repos/${repo}`, '--jq', '.private'])
+  if (!found.isOk) found = await gh($, ['api', '-X', 'POST', 'user/repos', '-f', `name=${login}`, '--jq', '.private'])
+  if (!found.isOk) return `Couldn’t make github.com/${repo}. Create a public repository named ${login}, then try again.`
+  if (!(await sendProfile($, repo, card, snippet))) return `Couldn’t update github.com/${repo}. Check that the GitHub CLI can write to it.`
+  const now = await $.clock.now()
+  const saved = await change($, kept => {
+    kept.readme = { repo, card: cardPrint, badges: badgesPrint, at: now }
+  })
+  if (saved !== undefined) await refresh($, saved.profile)
+  const isPrivate = found.out === 'true'
+
+  return `Your card is on github.com/${login}${isPrivate ? '. It shows once that repository is public' : ''}. It keeps itself up to date.`
+}
+
+/** After a save: new badges go out at once, changed numbers once a day. */
+async function keepProfile($: EngineInterface, profile: Profile) {
+  const kept = profile.readme
+  if (kept === undefined || isPublishing || (await $.clock.now()) < quietUntil) return
+  const { card, snippet, cardPrint, badgesPrint } = printsOf(caseOf(profile))
+  const now = await $.clock.now()
+  const isNews = badgesPrint !== kept.badges
+  if (!isNews && (cardPrint === kept.card || now - kept.at < DAY)) return
+  isPublishing = true
+  try {
+    if (!(await sendProfile($, kept.repo, card, snippet))) {
+      quietUntil = now + HOUR
+      return
+    }
+    await change($, held => {
+      if (held.readme?.repo === kept.repo) held.readme = { ...held.readme, card: cardPrint, badges: badgesPrint, at: now }
+    })
+  } finally {
+    isPublishing = false
+  }
 }
 
 /** Opens X with a post written. Its link brings the level's picture with it. */
@@ -362,6 +468,14 @@ async function pressPost($: EngineInterface) {
     $.ui.toast(await post($))
   } catch {
     $.ui.toast('Couldn’t open X.')
+  }
+}
+
+async function pressGitHub($: EngineInterface) {
+  try {
+    $.ui.toast(await readme($, false))
+  } catch {
+    $.ui.toast('Couldn’t reach GitHub.')
   }
 }
 
@@ -409,7 +523,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'achievements',
       description: 'Open your trophy case, or: share, x, readme, mute, unmute, pace, rescan',
-      argumentHint: '[share | x | readme | mute | unmute | pace calm|normal|lively | rescan]',
+      argumentHint: '[share | x | readme [off] | mute | unmute | pace calm|normal|lively | rescan]',
       aliases: ['trophies'],
       immediate: true,
     })
@@ -481,7 +595,7 @@ export const register: Register = on => {
       return say(`${text}\n\n${said}`.trim())
     }
     if (verb === 'x') return say(await post($))
-    if (verb === 'readme') return say(await readme($))
+    if (verb === 'readme') return say(await readme($, value === 'off'))
     if (verb === 'rescan') return say(await rescan($))
     if (verb === 'mute' || verb === 'unmute') {
       if (!(await setMuted($, verb === 'mute'))) return say(NOT_YET)
@@ -559,6 +673,7 @@ export const register: Register = on => {
       onPost: () => void pressPost($),
       onMute: () => void setMuted($),
       onPace: () => void setPace($),
+      onGitHub: () => void pressGitHub($),
     }
 
     return e.surface === 'terminal'

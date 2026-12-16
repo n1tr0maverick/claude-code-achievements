@@ -23,6 +23,8 @@ export type AchievementsCase = {
   totals: Record<string, number>
   isMuted: boolean
   pace: 'calm' | 'normal' | 'lively'
+  /** Whether the card keeps itself up to date on the person's GitHub profile. */
+  isOnGitHub: boolean
 }
 
 declare module 'claude-code' {

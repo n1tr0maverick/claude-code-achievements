@@ -25,14 +25,14 @@ Needs Claude Code 2.1.345 or newer.
 | `/achievements` | Your badges, level and weekly goals |
 | `/achievements x` | Share your level on X |
 | `/achievements share` | A page with a picture card to save |
-| `/achievements readme` | A card for your GitHub profile README |
+| `/achievements readme` | Your card on your GitHub profile, kept up to date (`readme off` stops it) |
 | `/achievements mute` | Chimes off (`unmute` for on) |
 | `/achievements pace calm` | Fewer interruptions (`normal`, `lively`) |
 | `/achievements rescan` | Look through old transcripts again |
 
 ## Everything stays on your device
 
-It never calls home: no server, no account, no analytics, no network code. It reads your Claude Code transcripts to count things, keeps counts and dates in `~/.claude/achievements`, and never saves prompts, code or paths. Sharing on X sends only what you post.
+It never calls home: no server, no account, no analytics, no network code. It reads your Claude Code transcripts to count things, keeps counts and dates in `~/.claude/achievements`, and never saves prompts, code or paths. Sharing on X sends only what you post. Add to GitHub sends only your card, to your own profile, with the GitHub CLI.
 
 Check for yourself:
 

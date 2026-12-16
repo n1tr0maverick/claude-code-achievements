@@ -23,6 +23,11 @@ export type Profile = {
   shownOn: { date: string; count: number }
   /** What happened before this came from the transcripts. */
   scannedAt: number
+  /**
+   * The GitHub profile repository the card is kept up to date in, once the
+   * person turned it on, and fingerprints of what it last sent.
+   */
+  readme?: { repo: string; card: string; badges: string; at: number }
   /** The catalog the counts were last filled in for, from the transcripts. */
   catalog?: number
   isMuted: boolean
@@ -143,6 +148,7 @@ export function caseOf(profile: Profile): AchievementsCase {
     goals: stats.week.goals.map(goal => ({ text: goal.text, isDone: goal.doneAt > 0, ...goalProgress(stats, goal) })),
     totals: Object.fromEntries(metrics.map(metric => [metric, valueOf(stats, metric)])),
     isMuted: profile.isMuted,
+    isOnGitHub: profile.readme !== undefined,
     pace: profile.pace,
   }
 }

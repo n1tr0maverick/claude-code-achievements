@@ -24,12 +24,55 @@ async function footer($: Engine, surface: 'terminal' | 'desktop') {
   return said
 }
 
-type World = { toasts: string[]; sounds: string[]; scans: number; ran: string[][]; files: Record<string, string> }
+type World = {
+  toasts: string[]
+  sounds: string[]
+  scans: number
+  ran: string[][]
+  files: Record<string, string>
+  commits: { path: string; author: string }[]
+}
+/** The person's GitHub, as the GitHub CLI sees it: unset is signed out. */
+type GitHub = { login: string; files?: Record<string, string> }
+
+type Bytes = Uint8Array & { toBase64: () => string }
+const base64 = (text: string) => (new TextEncoder().encode(text) as Bytes).toBase64()
+const unbase64 = (text: string) =>
+  new TextDecoder().decode((Uint8Array as unknown as { fromBase64: (text: string) => Uint8Array }).fromBase64(text))
+
+/** `gh` answering for a GitHub holding at most the person's profile repository. */
+function fakeGh(github: GitHub | undefined, seen: World, argv: readonly string[], stdin = '') {
+  const said = (stdout: string, exitCode = 0) => ({ exitCode, stdout, stderr: '' })
+  if (github === undefined) return said('', 1)
+  const repo = `repos/${github.login}/${github.login}`
+  const route = argv.find(arg => arg.startsWith('repos/') || arg.startsWith('user')) ?? ''
+  const files = github.files
+  if (route === 'user') return said(github.login)
+  if (route === 'user/repos') {
+    github.files = {}
+    return said('false')
+  }
+  if (files === undefined) return said('', 1)
+  if (route === repo) return said('false')
+  const path = route === `${repo}/readme` ? Object.keys(files).find(name => /^readme\.md$/i.test(name)) : route.replace(`${repo}/contents/`, '')
+  if (argv.includes('PUT')) {
+    const sent = JSON.parse(stdin) as { content: string; sha?: string; author: { email: string } }
+    if (files[path!] !== undefined && sent.sha !== `sha-${path}`) return said('', 1)
+    files[path!] = unbase64(sent.content)
+    seen.commits.push({ path: path!, author: sent.author.email })
+    return said('{}')
+  }
+  if (path === undefined || files[path] === undefined) return said('', 1)
+  return said(JSON.stringify({ path, sha: `sha-${path}`, content: base64(files[path]) }))
+}
 
 /** An engine beneath the mod: a clock, a store, a screen, and a past. */
-function world(on: On, options: { past?: object; store?: Record<string, unknown>; surfaces?: string[]; system?: string } = {}) {
-  const { past = { stats: newStats(), unlocked: {} }, store, surfaces = ['terminal'], system = 'Darwin' } = options
-  const seen: World = { toasts: [], sounds: [], scans: 0, ran: [], files: {} }
+function world(
+  on: On,
+  options: { past?: object; store?: Record<string, unknown>; surfaces?: string[]; system?: string; github?: GitHub } = {},
+) {
+  const { past = { stats: newStats(), unlocked: {} }, store, surfaces = ['terminal'], system = 'Darwin', github } = options
+  const seen: World = { toasts: [], sounds: [], scans: 0, ran: [], files: {}, commits: [] }
   const clock = mock.clock(on, { now: NOON })
   mock.store(on, store)
   mock.env(on, { HOME: '/home/me' })
@@ -45,6 +88,7 @@ function world(on: On, options: { past?: object; store?: Record<string, unknown>
   on('process.run', (_, e) => {
     if (e.argv.join(' ').includes('scan.mjs')) seen.scans += 1
     seen.ran.push([...e.argv])
+    if (e.argv[0] === 'gh') return { value: fakeGh(github, seen, e.argv, e.init?.stdin) } as never
     return { value: { exitCode: 0, stdout: JSON.stringify(past), stderr: '' } } as never
   })
   on('fs.read', () => {
@@ -313,16 +357,64 @@ describe('the past', () => {
     await phone.unmount()
   })
 
-  test('a README card: the card, and badges whose tooltips say what each is', async ($, on) => {
-    const { seen, clock } = world(on, { past: past() })
+  test('Add to GitHub puts the card on the profile, keeps the rest of its README, and keeps it up to date', async ($, on) => {
+    const github: GitHub = { login: 'me', files: { 'README.md': '# Hi\n\nI make things.' } }
+    const { seen, clock } = world(on, { github, surfaces: ['desktop'] })
+    await start($)
+    await clock.settle()
+    const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    await pane.press({ key: 'github' })
+    await clock.settle()
+    expect(seen.toasts.join()).toContain('Your card is on github.com/me. It keeps itself up to date.')
+    expect(github.files!['claude-code-achievements.svg']).toContain('Level 1')
+    expect(github.files!['README.md']).toStartWith('# Hi\n\nI make things.\n\n<!-- claude-code-achievements -->')
+    expect(await pane.find({ key: 'github' })).toBeUndefined()
+    await pane.unmount()
+    // A commit a day would be no contribution of the person's.
+    expect(new Set(seen.commits.map(({ author }) => author))).toEqual(new Set(['card@claude-code-achievements.invalid']))
+
+    // A new badge goes out with the turn that earned it, and an unchanged card sends nothing.
+    await clock.advance(MINUTE)
+    await prompt($)
+    await finish($)
+    await clock.settle()
+    const readme = github.files!['README.md']!
+    expect(readme).toContain('badge/first-prompt.svg')
+    expect(readme).toContain('title="Hello, World · Bronze · ')
+    expect(readme.match(/<!-- claude-code-achievements -->/g)?.length).toBe(1)
+    const sent = seen.commits.length
+    await prompt($, 'next thing')
+    await finish($)
+    await clock.settle()
+    expect(seen.commits.length).toBe(sent)
+
+    // Off, it sends nothing more.
+    expect(JSON.stringify(await $.command.run({ command: 'achievements', args: 'readme off' } as never))).toContain('won’t update')
+    await clock.advance(2 * 86_400_000)
+    await prompt($, 'and another')
+    await finish($)
+    await clock.settle()
+    expect(seen.commits.length).toBe(sent)
+  })
+
+  test('with no profile repository it makes one; signed out, it says how to sign in', async ($, on) => {
+    const github: GitHub = { login: 'me' }
+    const { clock } = world(on, { github })
+    await start($)
+    await clock.settle()
+    expect(JSON.stringify(await $.command.run({ command: 'achievements', args: 'readme' } as never))).toContain('github.com/me')
+    expect(Object.keys(github.files!).sort()).toEqual(['README.md', 'claude-code-achievements.svg'])
+  })
+
+  test('signed out of GitHub, the card is written here instead', async ($, on) => {
+    const { seen, clock } = world(on)
     await start($)
     await clock.settle()
     const said = JSON.stringify(await $.command.run({ command: 'achievements', args: 'readme' } as never))
-    expect(said).toContain('claude-code-achievements.svg')
+    expect(said).toContain('gh auth login')
     const written = Object.fromEntries(Object.entries(seen.files).map(([path, text]) => [path.split('/').pop(), text]))
-    expect(written['claude-code-achievements.svg']).toContain('Level 2')
-    expect(written['README-snippet.md']).toContain('badge/commits-50.svg')
-    expect(written['README-snippet.md']).toContain('title=\\"Commitment Issues · Silver · Make 50 commits · Earned')
+    expect(written['claude-code-achievements.svg']).toContain('Level 1')
+    expect(seen.commits).toEqual([])
   })
 
   test('no prompt, path or command is ever written down', async ($, on) => {

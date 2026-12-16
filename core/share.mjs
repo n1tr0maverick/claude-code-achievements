@@ -108,6 +108,28 @@ export function profileSnippet(held, size = 12) {
   return `<a href="${SITE}/"><img src="${PROFILE_CARD}" width="600" alt="${escape(alt)}"></a>\n\n${badges.join(' ')}\n`
 }
 
+const START = '<!-- claude-code-achievements -->'
+const END = '<!-- /claude-code-achievements -->'
+
+/**
+ * The README with the card's block in it: in place of the block it had, or of a
+ * card added by hand from an earlier snippet, or else added at the end.
+ * Everything else in the README is left as it was.
+ */
+export function withProfileBlock(readme, snippet) {
+  const block = `${START}\n${snippet.trim()}\n${END}`
+  const from = readme.indexOf(START)
+  const to = readme.indexOf(END)
+  if (from >= 0 && to > from) return readme.slice(0, from) + block + readme.slice(to + END.length)
+
+  const lines = readme.split('\n')
+  const first = lines.findIndex(line => line.includes(PROFILE_CARD))
+  const last = lines.findLastIndex(line => line.includes('claude-code-achievements/badge/'))
+  if (first >= 0) return [...lines.slice(0, first), block, ...lines.slice(Math.max(first, last) + 1)].join('\n')
+
+  return readme.trim() === '' ? `${block}\n` : `${readme.trimEnd()}\n\n${block}\n`
+}
+
 /** The finest eight: best metal first, then one of each engraving, then newest. */
 function showcase(held) {
   const won = CATALOG.filter(one => held.unlocked[one.id] !== undefined).sort(
